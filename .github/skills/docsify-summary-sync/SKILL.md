@@ -40,17 +40,15 @@ If the topic does not exist yet, create the topic folder and index page first, t
 1. Identify the target topic folder.
 2. Read the target topic index page before editing.
 3. Create or update the article page under `subsubpage/`.
-4. Add or update the self-link and child article entry in the topic index page.
-5. Rerun `node scripts/generate-sidebar.js`.
-6. Keep labels human-readable, but keep filenames stable and URL-safe.
-7. Validate that local Markdown links still resolve after the change.
+4. Rerun `node scripts/generate-sidebar.js` to update both `docs/_sidebar.md` and the `<!-- AUTO-TOC:START/END -->` blocks inside `docs/subpage/<Topic>/_<Topic>.md`.
+5. Keep labels human-readable (from the article's `#` H1 heading), and keep filenames stable and URL-safe.
+6. Validate with `node scripts/generate-sidebar.js --check` and confirm local Markdown links still resolve after the change.
 
 ## Agent_summary Conventions
 
-- `docs/subpage/Agent_summary/_Agent_summary.md` should keep a short intro blockquote.
-- The page should include a self-link entry like `[Agent_summary](./_Agent_summary.md)`.
-- Each summary article should appear as a child entry under that self-link.
-- The same article should also appear under the `Agent_summary` section in `docs/_sidebar.md` after rerunning `node scripts/generate-sidebar.js`.
+- `docs/subpage/Agent_summary/_Agent_summary.md` should keep a short intro blockquote above its `<!-- AUTO-TOC:START -->` block.
+- Do not hand-edit links inside `<!-- AUTO-TOC:START -->` / `<!-- AUTO-TOC:END -->`; rerun `node scripts/generate-sidebar.js` instead.
+- Each summary article appears both inside `_Agent_summary.md` and under the `Agent_summary` section in `docs/_sidebar.md` after rerunning `node scripts/generate-sidebar.js`.
 
 ## Obsidian MCP Notes
 

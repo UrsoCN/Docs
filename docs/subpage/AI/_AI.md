@@ -14,51 +14,63 @@ tags:
 
 这里记录的是学习[《动手学深度学习》](https://zh-v2.d2l.ai/)时的笔记。[视频链接](https://space.bilibili.com/1567748478/channel/seriesdetail?sid=358497)
 
+<!-- AUTO-TOC:START dir="subsubpage/d2l" -->
 - [3 线性神经网络](./subsubpage/d2l/3_线性神经网络.md)
 - [4 多层感知机](./subsubpage/d2l/4_多层感知机.md)
-- [5 深度学习计算](./subsubpage/d2l/5_深度学习计算.md)
+- [深度学习计算](./subsubpage/d2l/5_深度学习计算.md)
 - [6 卷积神经网络](./subsubpage/d2l/6_卷积神经网络.md)
 - [7 现代卷积神经网络](./subsubpage/d2l/7_现代卷积神经网络.md)
 - [8 循环神经网络：从 RNN 到 LSTM、GRU](./subsubpage/d2l/8_循环神经网络.md)
 - [13 计算机视觉](./subsubpage/d2l/13_计算机视觉.md)
+<!-- AUTO-TOC:END -->
 
 ## 智能语音服务
 
+<!-- AUTO-TOC:START dir="subsubpage/智能语音" pin="智能语音服务学习笔记.md" -->
 - [智能语音服务学习笔记](./subsubpage/智能语音/智能语音服务学习笔记.md)
-  - [第 1 课：数字音频基础与频谱分析](./subsubpage/智能语音/第_1_课：数字音频基础与频谱分析.md)
-  - [第 2 课：Mel域与声学特征提取](./subsubpage/智能语音/第_2_课：Mel域与声学特征提取.md)
-  - [第 3 课：语音前端信号处理](./subsubpage/智能语音/第_3_课：语音前端信号处理.md)
-  - [第 4 课：ASR 问题建模](./subsubpage/智能语音/第_4_课：ASR问题建模.md)
-  - [第 5 课：CTC——无对齐的端到端训练](./subsubpage/智能语音/第_5_课：CTC无对齐的端到端训练.md)
-  - [第 6 课：RNN-T (Transducer)](./subsubpage/智能语音/第_6_课：RNN-T-Transducer.md)
-  - [第 7 课：注意力机制与 Encoder-Decoder ASR](./subsubpage/智能语音/第_7_课：注意力机制与Encoder-Decoder-ASR.md)
-  - [第 8 课：Whisper 与 LLM-based ASR](./subsubpage/智能语音/第_8_课：Whisper与LLM-based-ASR.md)
-  - [第 9 课：Kaldi 与 WFST 解码](./subsubpage/智能语音/第_9_课：Kaldi与WFST解码.md)
-  - [第 10 课：关键词检测 (KWS)](./subsubpage/智能语音/第_10_课：关键词检测-KWS.md)
-  - [第 11 课：神经语音合成 (TTS)](./subsubpage/智能语音/第_11_课：神经语音合成-TTS.md)
-  - [第 12 课：语音 NLU 与 LLM Agent](./subsubpage/智能语音/第_12_课：语音-NLU与LLM-Agent.md)
+- [第 1 课：数字音频基础与频谱分析](./subsubpage/智能语音/第_1_课：数字音频基础与频谱分析.md)
+- [第 2 课：Mel 域与声学特征提取](./subsubpage/智能语音/第_2_课：Mel域与声学特征提取.md)
+- [第 3 课：语音前端信号处理](./subsubpage/智能语音/第_3_课：语音前端信号处理.md)
+- [第 4 课：ASR 问题建模](./subsubpage/智能语音/第_4_课：ASR问题建模.md)
+- [第 5 课：CTC——无对齐的端到端训练](./subsubpage/智能语音/第_5_课：CTC无对齐的端到端训练.md)
+- [第 6 课：RNN-T (Transducer)](./subsubpage/智能语音/第_6_课：RNN-T-Transducer.md)
+- [第 7 课：注意力机制与 Encoder-Decoder ASR](./subsubpage/智能语音/第_7_课：注意力机制与Encoder-Decoder-ASR.md)
+- [第 8 课：Whisper 与 LLM-based ASR](./subsubpage/智能语音/第_8_课：Whisper与LLM-based-ASR.md)
+- [第 9 课：Kaldi 与 WFST 解码](./subsubpage/智能语音/第_9_课：Kaldi与WFST解码.md)
+- [第 10 课：关键词检测 (KWS)](./subsubpage/智能语音/第_10_课：关键词检测-KWS.md)
+- [第 11 课：神经语音合成 (TTS)](./subsubpage/智能语音/第_11_课：神经语音合成-TTS.md)
+- [第 12 课：语音 NLU 与 LLM Agent](./subsubpage/智能语音/第_12_课：语音-NLU与LLM-Agent.md)
+- [第 13 课：Matcha-TTS 训练全流程与工程实战](./subsubpage/智能语音/第_13_课：Matcha-TTS训练全流程与工程实战.md)
+<!-- AUTO-TOC:END -->
 
 ## Omni 与语言模型
 
+<!-- AUTO-TOC:START dir="subsubpage/omni-LLM" pin="端到端语音大模型学习笔记.md" -->
 - [端到端语音大模型学习笔记](./subsubpage/omni-LLM/端到端语音大模型学习笔记.md)
-  - [第 0 课：LLM 基础——从音频工程到语言模型](subsubpage/omni-LLM/第_0_课：LLM基础_从音频工程到语言模型.md)
-  - [第 1 课：MiniMind-O 架构解剖与基线测量](./subsubpage/omni-LLM/第_1_课：MiniMind-O架构解剖与基线测量.md)
+- [第 0 课：LLM 基础——从音频工程到语言模型](./subsubpage/omni-LLM/第_0_课：LLM基础_从音频工程到语言模型.md)
+- [第 1 课：MiniMind-O 架构解剖与基线测量](./subsubpage/omni-LLM/第_1_课：MiniMind-O架构解剖与基线测量.md)
+<!-- AUTO-TOC:END -->
 
 ## CV
 
-- [pytorchMobile源码解读](./subsubpage/CV/pytorchMobile源码解读.md)
-- [目标检测Demo](./subsubpage/CV/目标检测Demo.md)
+<!-- AUTO-TOC:START dir="subsubpage/CV" -->
 - [目标检测人行道定制](./subsubpage/CV/目标检测人行道定制.md)
+- [目标检测](./subsubpage/CV/目标检测Demo.md)
+- [pytorchMobile源码解读](./subsubpage/CV/pytorchMobile源码解读.md)
+<!-- AUTO-TOC:END -->
 
 ## 论文
 
-- [Attention Is All You Need：从零读懂 Transformer（第 0 课前置阅读）](./subsubpage/论文/Attention_Is_All_You_Need_Transformer基础解析.md)
-- [Sequence to Sequence Learning with Neural Networks (Seq2Seq)](./subsubpage/论文/Seq2Seq学习与神经网络.md)
-- [Scaling Laws for Neural Language Models](./subsubpage/论文/Scaling_Laws神经语言模型.md)
-- [Fast Inference via Speculative Decoding](./subsubpage/论文/Speculative_Decoding推测解码.md)
-- [Better & Faster LLMs via Multi-token Prediction](./subsubpage/论文/Multi_Token_Prediction多token预测.md)
-- [τ0-VLA：世界模型引导测试时计算的分层机器人基础模型](./subsubpage/论文/Tau0-VLA_世界模型引导测试时计算的分层机器人基础模型.md)
-- [DTLN-aec：双信号变换 LSTM 网络的实时回声消除](./subsubpage/论文/DTLN-aec_双信号变换LSTM网络的实时回声消除.md)
-- [H-GTCRN：低信噪比下的轻量混合双通道语音增强](./subsubpage/论文/H-GTCRN_低信噪比下的轻量混合双通道语音增强.md)
+<!-- AUTO-TOC:START dir="subsubpage/论文" -->
 - [导出JabRef引文到Word](./subsubpage/论文/导出JabRef引文到Word.md)
+- [Attention Is All You Need：从零读懂 Transformer](./subsubpage/论文/Attention_Is_All_You_Need_Transformer基础解析.md)
+- [DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation](./subsubpage/论文/DSpark_Confidence_Scheduled_Speculative_Decoding.md)
+- [Acoustic echo cancellation with the dual-signal transformation LSTM network](./subsubpage/论文/DTLN-aec_双信号变换LSTM网络的实时回声消除.md)
+- [A Lightweight Hybrid Dual Channel Speech Enhancement System under Low-SNR Conditions](./subsubpage/论文/H-GTCRN_低信噪比下的轻量混合双通道语音增强.md)
 - [JabRef预览引用及在Word添加GB格式参考文献](./subsubpage/论文/JabRef预览引用及在Word添加GB格式参考文献.md)
+- [Better & Faster Large Language Models via Multi-token Prediction](./subsubpage/论文/Multi_Token_Prediction多token预测.md)
+- [Scaling Laws for Neural Language Models](./subsubpage/论文/Scaling_Laws神经语言模型.md)
+- [Sequence to Sequence Learning with Neural Networks](./subsubpage/论文/Seq2Seq学习与神经网络.md)
+- [Fast Inference from Transformers via Speculative Decoding](./subsubpage/论文/Speculative_Decoding推测解码.md)
+- [τ0-VLA: a Hierarchical Robot Foundation Model with World-Model-Guided Test-Time Computation](./subsubpage/论文/Tau0-VLA_世界模型引导测试时计算的分层机器人基础模型.md)
+<!-- AUTO-TOC:END -->

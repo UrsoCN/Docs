@@ -14,24 +14,33 @@ tags:
 > 随便写写。这里用标签对文章进行了分组，方便按主题查找。在 Obsidian 中打开图谱视图可以看到完整的 tag 关系网络。
 
 ---
-- [日志](./_diary.md)
+
+<!-- AUTO-TOC:START dir="subsubpage" recursive="false" -->
 - [TODO](./subsubpage/TODO.md)
+<!-- AUTO-TOC:END -->
 
 ## 文档整理 / 随笔
 
-- [关于使用docsify创建一个静态博客](subsubpage/文档整理_随笔/关于使用docsify创建一个静态博客.md)
-- [使用docsify应当注意的事情](subsubpage/文档整理_随笔/使用docsify应当注意的事情.md)
-- [让docsify支持LaTeX](subsubpage/文档整理_随笔/让docsify支持LaTeX.md)
-- [文字与视频](subsubpage/文档整理_随笔/文字与视频.md)
-- [别再自我摆烂](subsubpage/文档整理_随笔/别再自我摆烂.md)
-- [我的根本意见](subsubpage/文档整理_随笔/我的根本意见.md)
+<!-- AUTO-TOC:START dir="subsubpage/文档整理_随笔" -->
+- [愚者-如何看待热搜“别再自我摆烂”?](./subsubpage/文档整理_随笔/别再自我摆烂.md)
+- [关于使用docsify创建一个静态博客](./subsubpage/文档整理_随笔/关于使用docsify创建一个静态博客.md)
+- [让docsify支持LaTeX](./subsubpage/文档整理_随笔/让docsify支持LaTeX.md)
+- [使用docsify应当注意的事情](./subsubpage/文档整理_随笔/使用docsify应当注意的事情.md)
+- [文字与视频](./subsubpage/文档整理_随笔/文字与视频.md)
+- [我的根本意见](./subsubpage/文档整理_随笔/我的根本意见.md)
+<!-- AUTO-TOC:END -->
 
 ## 物理 / 模拟
 
-- [电磁场模拟](subsubpage/物理_模拟/电磁场模拟.md)
+<!-- AUTO-TOC:START dir="subsubpage/物理_模拟" -->
+- [电磁场模拟](./subsubpage/物理_模拟/电磁场模拟.md)
+<!-- AUTO-TOC:END -->
 
 ## 工作 / 投资
 
-- [工作备份](subsubpage/工作_投资/工作备份.md)
-- [恒生科技指数重排](subsubpage/工作_投资/恒生科技指数重排.md)
-- [牧原股份2026H1深度分析_猪周期底部与寡头逻辑](subsubpage/工作_投资/牧原股份2026H1深度分析_猪周期底部与寡头逻辑.md)
+<!-- AUTO-TOC:START dir="subsubpage/工作_投资" -->
+- [工作备份](./subsubpage/工作_投资/工作备份.md)
+- [恒生科技指数重排](./subsubpage/工作_投资/恒生科技指数重排.md)
+- [简历](./subsubpage/工作_投资/简历.md)
+- [牧原股份（002714）2026H1 深度分析：猪周期底部与寡头逻辑](./subsubpage/工作_投资/牧原股份2026H1深度分析_猪周期底部与寡头逻辑.md)
+<!-- AUTO-TOC:END -->

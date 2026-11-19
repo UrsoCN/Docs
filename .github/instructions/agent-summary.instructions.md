@@ -8,8 +8,7 @@ applyTo: "docs/subpage/Agent_summary/**/*.md"
 
 - `docs/subpage/Agent_summary/_Agent_summary.md` is the topic index page for AI-generated summary articles.
 - Keep the intro blockquote at the top unless the user asks to replace it.
-- Keep a self-link entry: `[Agent_summary](./_Agent_summary.md)`.
-- Add each summary article under that self-link using file-relative links such as `./subsubpage/article.md`.
-- When adding a new summary article under `docs/subpage/Agent_summary/subsubpage/`, rerun `node scripts/generate-sidebar.js` in the same change.
+- Keep the `<!-- AUTO-TOC:START -->` / `<!-- AUTO-TOC:END -->` block in `docs/subpage/Agent_summary/_Agent_summary.md` managed by `scripts/generate-sidebar.js`.
+- When adding, renaming, or deleting a summary article under `docs/subpage/Agent_summary/subsubpage/`, rerun `node scripts/generate-sidebar.js` in the same change to refresh both `_Agent_summary.md` and `docs/_sidebar.md`.
 - If a title is user-facing but the filename needs cleanup, keep the label readable and the filename URL-safe.
 - Do not leave Agent_summary articles orphaned from navigation.

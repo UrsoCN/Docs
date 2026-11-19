@@ -15,33 +15,38 @@ tags:
 
 source file [here](https://github.com/UrsoCN/Docs/tree/master/docs/subpage/Linux%26%E5%B5%8C%E5%85%A5%E5%BC%8F/subsubpage)
 
-- [Linux&嵌入式](./_Linux&嵌入式.md)
-
 ## Linux作业
 
-- [Linux作业2](./subsubpage/Linux作业/Linux作业2.md)
-- [Linux作业3](./subsubpage/Linux作业/Linux作业3.md)
-- [Linux作业4](./subsubpage/Linux作业/Linux作业4.md)
+<!-- AUTO-TOC:START dir="subsubpage/Linux作业" -->
+- [Linux操作系统2](./subsubpage/Linux作业/Linux作业2.md)
+- [Linux操作系统3](./subsubpage/Linux作业/Linux作业3.md)
+- [Linux操作系统4](./subsubpage/Linux作业/Linux作业4.md)
+<!-- AUTO-TOC:END -->
 
 ## Linux实验
 
-- [Linux实验报告1](./subsubpage/Linux实验/Linux实验报告1.md)
-- [Linux实验报告2](./subsubpage/Linux实验/Linux实验报告2.md)
-- [Linux实验报告3](./subsubpage/Linux实验/Linux实验报告3.md)
-- [Linux实验报告4](./subsubpage/Linux实验/Linux实验报告4.md)
+<!-- AUTO-TOC:START dir="subsubpage/Linux实验" -->
+- [Linux操作系统1](./subsubpage/Linux实验/Linux实验报告1.md)
+- [Linux操作系统2](./subsubpage/Linux实验/Linux实验报告2.md)
+- [Linux操作系统3](./subsubpage/Linux实验/Linux实验报告3.md)
+- [Linux操作系统4](./subsubpage/Linux实验/Linux实验报告4.md)
+<!-- AUTO-TOC:END -->
 
 ## 嵌入式
 
-- [嵌入式系统实验报告1](./subsubpage/嵌入式/嵌入式系统实验报告1.md)
-- [嵌入式系统实验报告2](./subsubpage/嵌入式/嵌入式系统实验报告2.md)
-- [嵌入式系统实验报告3](./subsubpage/嵌入式/嵌入式系统实验报告3.md)
-- [嵌入式系统实验报告4](./subsubpage/嵌入式/嵌入式系统实验报告4.md)
+<!-- AUTO-TOC:START dir="subsubpage/嵌入式" -->
+- [嵌入式系统1](./subsubpage/嵌入式/嵌入式系统实验报告1.md)
+- [嵌入式系统2](./subsubpage/嵌入式/嵌入式系统实验报告2.md)
+- [嵌入式系统3](./subsubpage/嵌入式/嵌入式系统实验报告3.md)
+- [嵌入式系统4](./subsubpage/嵌入式/嵌入式系统实验报告4.md)
+<!-- AUTO-TOC:END -->
 
 ## 嵌入式开发 学习笔记
 
+<!-- AUTO-TOC:START dir="subsubpage" recursive="false" pin="嵌入式开发学习笔记.md" -->
 - [嵌入式开发学习笔记](./subsubpage/嵌入式开发学习笔记.md)
 - [第 1 课：嵌入式系统是什么 + 本项目全局地图](./subsubpage/第_1_课：嵌入式系统是什么+本项目全局地图.md)
 - [第 2 课：ESP32-S3 芯片与外设](./subsubpage/第_2_课：ESP32-S3芯片与外设.md)
 - [第 3 课：FreeRTOS 实时操作系统](./subsubpage/第_3_课：FreeRTOS实时操作系统.md)
 - [第 4 课：ESP-IDF 开发框架与工具链](./subsubpage/第_4_课：ESP-IDF开发框架与工具链.md)
-
+<!-- AUTO-TOC:END -->
