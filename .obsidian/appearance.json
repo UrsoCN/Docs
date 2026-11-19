@@ -2,5 +2,6 @@
   "enabledCssSnippets": [
     "kanban-tag-card-colors"
   ],
-  "theme": "system"
+  "theme": "system",
+  "showRibbon": true
 }

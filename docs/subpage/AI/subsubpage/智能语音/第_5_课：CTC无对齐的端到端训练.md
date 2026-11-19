@@ -45,7 +45,7 @@ graph TD
 CTC 的 genius 在于 **blank token**（记作 $\epsilon$ 或 `-`）。它在输出序列中扮演三个角色：
 
 1. **填充时间**：当没有输出符号时（如静音段），模型输出 blank
-2. **分隔重复字符**：当连续两个相同字符出现时（如 "hello" 中的两个 l），用 blank 分隔
+2. **分隔重复标签**：当目标标签序列里出现连续相同标签时（如按字符建模时 "hello" 有两个 l），两者之间必须隔一个 blank，否则 collapse 会把它们并成一个
 3. **吸收不确定帧**：音素过渡段（动态变化的帧），模型更倾向于输出 blank 而非强行对齐
 
 ```python
@@ -57,6 +57,11 @@ CTC 的 genius 在于 **blank token**（记作 $\epsilon$ 或 `-`）。它在输
            ↓ collapse（合并连续相同 + 删除 blank）
 输出文本:  "n i3 h ao3" → "你好"
 ```
+
+> [!info] 两个 l 为什么必须夹一个 blank
+> CTC 的展开图里，连续多帧输出同一个 $l$ 只是“停留”，collapse 后仍是一个 $l$；要再产生一个 $l$，必须从当前 $l$ 经过 blank 再推进。跳过 blank 直接推进的转移只在前后标签不同时允许，所以字符级 "hello" 的两个 $l$ 之间至少要有一个 blank。若目标单位是音素，/həˈləʊ/ 只有一个 /l/，不存在重复，也就不需要这个 blank。
+>
+> 这条规则约束的是目标标签序列，不是单词拼写。
 
 ---
 
@@ -185,6 +190,11 @@ CTC:  [  ε  ε ][ n  ε  ][  ε  ε  ][ i3  ε  ][  ε  ε  ][ h  ε  ][  ε  �
 ---
 
 ## 五、CTC 解码方法
+
+> [!info] 先确定输出单元，再谈解码
+> 主流中文/英文 CTC 直接输出字符或 BPE，collapse 后拼起来就是文本，不需要词典；拼音、IPA 这类音素级标签才需要发音词典映射回词，同音歧义再靠 beam search + 语言模型消解。
+>
+> beam search 是搜索方法，词典是约束图，两者不是一回事；端到端选择字符/BPE，本质是把“音素→词”这一步交给模型自己学。
 
 ### 1. 贪婪解码（Greedy）
 
@@ -526,8 +536,8 @@ graph TD
         C --> D["Fun-ASR-Nano-CTC<br/>ONNX 模型 (INT4 量化)<br/>输入: encoder_features<br/>输出: logits + topk_indices"]
         D --> E["Greedy CTC Decode<br/>argmax per frame<br/>→ collapse → 文本"]
     end
-    subgraph "仅做最终确认"
-        C -->|"adaptor_output"| F["GGUF Decoder<br/>llama.cpp 推理<br/>LLM 重解码 (可选)"]
+    subgraph "整句 final 重解码"
+        C -->|"adaptor_output"| F["GGUF Decoder<br/>llama.cpp 推理<br/>音频 embedding → 文本 (可选)"]
     end
 ```
 
@@ -565,9 +575,12 @@ for (int t = 0; t < time_steps; ++t) {
 | **计算量** | $O(T)$，< 0.5ms | $O(T \cdot K \cdot \|V\|)$，~5-10ms |
 | **精度损失** | 约 2-5% CER 相对下降 | 基准 |
 | **边缘适用性** | ✅ Jetson CPU 可行 | ⚠ 需要更多算力或 GPU |
-| **外部 LM** | 由后续 GGUF LLM 弥补 | 内置 shallow fusion |
+| **外部 LM** | GGUF LLM 直接解码音频 embedding | 内置 shallow fusion |
 
-> **关键洞察**：Fun-ASR-Nano 用 greedy CTC 做**快速初步解码**，然后用 GGUF LLM（一个基于 llama.cpp 的小语言模型）对结果做**重解码/纠错**。这不是传统的 CTC + n-gram LM，而是 **CTC + LLM** 的分层架构——用 LLM 的语言能力弥补 greedy CTC 的精度损失。这是边缘设备上一个非常聪明的工程权衡：CTC 负责"快"，LLM 负责"准"。
+> **关键洞察**：Fun-ASR-Nano 的 encoder 一次前向同时吐出两路：`encoder_output` 交给 CTC 头，`adaptor_output` 作为**音频 embedding 直接喂进 GGUF LLM**（基于 llama.cpp）。也就是说 LLM 读的不是 CTC 解出的文本，而是声学特征本身，由它自己生成最终文本；流式 partial 只走 CTC，整句 final 才走 LLM。这不是传统的 CTC + n-gram LM，而是 **CTC 与 LLM 共享 encoder 的双路径架构**：CTC 负责"快"，LLM 负责"准"。
+
+> [!info] 这已经是多模态 LLM 的接法
+> encoder → adaptor → LLM：音频特征被投影到 LLM 的嵌入空间，作为 embedding 直接进入上下文，由 LLM 生成文本；CTC 只是并行的快路径。MiniMind-O 属同一家族（SenseVoice → projector → Thinker），差别是它没有 CTC 头，并且多一个 Talker 把隐藏状态转成语音。
 
 ### 10.3 Blank ID 的自动检测
 
@@ -625,10 +638,10 @@ for (int t = 0; t < time_steps; ++t) {
 
 | 维度 | Fun-ASR-Nano CTC | Zipformer (本项目主引擎) |
 |------|:---:|:---:|
-| **ASR 架构** | 纯 CTC | Transducer (RNN-T + CTC 辅助 loss) |
+| **ASR 架构** | CTC + LLM 双路径（共享 encoder） | Transducer (RNN-T + CTC 辅助 loss) |
 | **解码方式** | Greedy argmax | Modified beam search |
 | **模型量化** | INT4 (4-bit) | INT8 / FP16 |
-| **语言模型** | 外部 GGUF LLM（可选） | 内置 decoder (joiner 中的语言建模) |
+| **语言模型** | 外部 GGUF LLM（读音频 embedding，可选） | 内置 decoder (joiner 中的语言建模) |
 | **流式能力** | 伪流式（增量重编码） | 原生流式（chunk-based encoder） |
 | **热词** | ✅ direct logit bias | ✅ shallow fusion |
 | **边缘定位** | 超轻量 CPU 推理 | 中等重量，CPU/CUDA 均可 |
@@ -637,7 +650,7 @@ for (int t = 0; t < time_steps; ++t) {
 
 ### 10.7 工程启示
 
-> **纯 CTC + greedy 解码 + INT4 量化** 是一个极端但实用的组合。Fun-ASR-Nano 展示了 CTC 在边缘设备的生存法则：不再追求 beam search 的理论最优，而是用 **greedy + LLM 后纠错** 的两阶段策略达到可用的精度。这种"粗识别 + 精纠正"的范式，在 LLM 时代会越来越常见。
+> **CTC 快路径 + LLM 精解码 + INT4 量化** 是一个极端但实用的组合。Fun-ASR-Nano 展示了 CTC 在边缘设备的生存法则：流式阶段不再追求 beam search 的理论最优，句末则用 **GGUF LLM 基于音频 embedding 重新解码**。这种"快路径 + 精解码"的结构，在 LLM 时代会越来越常见。
 >
 > 对比之下，Zipformer 的 Transducer 架构用 **更大的模型** 和 **更复杂的 decoder** 把语言建模直接融入声学模型内部，减少了对后处理的依赖。两种方案没有绝对优劣——取决于你的算力预算和延迟要求。
 
