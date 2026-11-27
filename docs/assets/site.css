@@ -206,7 +206,7 @@ body .search .clear-button::before, body .search .clear-button::after { backgrou
 .markdown-section th:first-child, .markdown-section td:first-child { min-width: 6em; }
 .markdown-section .katex-display { overflow-x: auto; overflow-y: hidden; padding: 16px 8px; }
 .markdown-section .mermaid { margin: 28px 0; padding: 20px; border: 1px solid var(--ink-line); border-radius: 8px; background: var(--ink-panel); overflow-x: auto; text-align: center; }
-.markdown-section .mermaid svg { display: block; margin: auto; }
+.markdown-section .mermaid svg { display: block; max-width: 100%; height: auto; margin: auto; }
 .markdown-section img { border-radius: 4px; }
 /* External diagrams and photos retain their original colors in either mode. */
 [data-theme="dark"] .markdown-section p[data-lang="plantuml"] { padding: 12px; border-radius: 8px; background: #f2f2ec; }
