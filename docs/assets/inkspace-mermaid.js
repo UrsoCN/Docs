@@ -7,6 +7,14 @@
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
+  function getXYPalette(dark) {
+    // Index 0 (pine green) & 1 (amber gold) preserve the signature 1-bar + 1-line look;
+    // indices 2..4 extend cleanly for multi-line charts.
+    return dark
+      ? ['#9bc8a6', '#d2b477', '#e07b72', '#7fa8c4', '#b391c2']
+      : ['#32664f', '#8a692d', '#b54942', '#4a6b82', '#7c5c8a'];
+  }
+
   function parsePoints(d) {
     var pts = [];
     var re = /[ML]\s*([-\d.]+)[,\s]+([-\d.]+)/g;
@@ -28,11 +36,12 @@
       var p0 = pts[Math.max(0, i - 1)];
       var p1 = pts[i];
       var p2 = pts[i + 1];
-      var p3 = pts[Math.min(pts.length - 1, i + 2)];
+      var p3 = Math.min(pts.length - 1, i + 2);
+      var p3p = pts[p3];
       var cp1x = p1.x + (p2.x - p0.x) * t;
       var cp1y = p1.y + (p2.y - p0.y) * t;
-      var cp2x = p2.x - (p3.x - p1.x) * t;
-      var cp2y = p2.y - (p3.y - p1.y) * t;
+      var cp2x = p2.x - (p3p.x - p1.x) * t;
+      var cp2y = p2.y - (p3p.y - p1.y) * t;
       out.push(
         'C' + cp1x.toFixed(2) + ',' + cp1y.toFixed(2) +
         ' ' + cp2x.toFixed(2) + ',' + cp2y.toFixed(2) +
@@ -48,10 +57,23 @@
     return el;
   }
 
+  function getSeriesIndex(el, prefix, fallback) {
+    var cls = el.getAttribute('class') || '';
+    var re = new RegExp(prefix + '-(\\d+)');
+    var m = cls.match(re);
+    return m ? parseInt(m[1], 10) : fallback;
+  }
+
+  function nextFrame() {
+    return new Promise(function (resolve) {
+      requestAnimationFrame(function () { resolve(); });
+    });
+  }
+
   function polishXYCharts(nodes, dark) {
-    var barColor = dark ? '#9bc8a6' : '#32664f';
-    var lineColor = dark ? '#d2b477' : '#8a692d';
+    var palette = getXYPalette(dark);
     var dotFill = dark ? '#121a17' : '#eeede5';
+    var haloColor = dark ? '#1d2723' : '#efeee6';
     var gridColor = dark ? 'rgba(152, 170, 154, 0.22)' : 'rgba(105, 114, 104, 0.22)';
     var axisColor = dark ? '#415247' : '#c6ccc0';
     var labelColor = dark ? '#98aa9a' : '#5e685d';
@@ -79,15 +101,25 @@
         t.setAttribute('fill', labelColor);
         t.setAttribute('font-size', '13');
       });
-      svg.querySelectorAll('.bottom-axis .axis-line path, .left-axis .axisl-line path, .bottom-axis .ticks path, .left-axis .ticks path').forEach(function (p) {
+      svg.querySelectorAll('.bottom-axis .axis-line path, .left-axis .axis-line path, .left-axis .axisl-line path, .bottom-axis .ticks path, .left-axis .ticks path').forEach(function (p) {
         p.setAttribute('stroke', axisColor);
         p.setAttribute('stroke-width', '1.2');
+      });
+
+      // Style native legend labels and line markers cleanly.
+      svg.querySelectorAll('g.legend .label text').forEach(function (t) {
+        t.setAttribute('fill', titleColor);
+        t.setAttribute('font-size', '12.5');
+      });
+      svg.querySelectorAll('g.legend .markers path').forEach(function (p) {
+        p.setAttribute('stroke-width', '2.4');
+        p.setAttribute('stroke-linecap', 'round');
       });
 
       // Add subtle dot-grid backdrop inside the plot bounds.
       var plot = svg.querySelector('g.plot');
       var xLine = svg.querySelector('.bottom-axis .axis-line path');
-      var yLine = svg.querySelector('.left-axis .axisl-line path');
+      var yLine = svg.querySelector('.left-axis .axis-line path, .left-axis .axisl-line path');
       if (plot && xLine && yLine) {
         var xPts = parsePoints(xLine.getAttribute('d'));
         var yPts = parsePoints(yLine.getAttribute('d'));
@@ -106,37 +138,54 @@
         }
       }
 
-      svg.querySelectorAll('g[class^="bar-plot-"] rect').forEach(function (r) {
-        r.setAttribute('rx', '6');
-        r.setAttribute('ry', '6');
-        r.setAttribute('fill', barColor);
-        r.setAttribute('fill-opacity', dark ? '0.16' : '0.14');
-        r.setAttribute('stroke', barColor);
-        r.setAttribute('stroke-width', '1.6');
+      svg.querySelectorAll('g[class*="bar-plot-"]').forEach(function (grp, barIdx) {
+        var seriesColor = palette[getSeriesIndex(grp, 'bar-plot', barIdx) % palette.length];
+        grp.querySelectorAll('rect').forEach(function (r) {
+          r.setAttribute('rx', '6');
+          r.setAttribute('ry', '6');
+          r.setAttribute('fill', seriesColor);
+          r.setAttribute('fill-opacity', dark ? '0.16' : '0.14');
+          r.setAttribute('stroke', seriesColor);
+          r.setAttribute('stroke-width', '1.6');
+        });
       });
 
-      svg.querySelectorAll('g[class^="line-plot-"]').forEach(function (grp) {
+      svg.querySelectorAll('g[class*="line-plot-"]').forEach(function (grp, lineIdx) {
+        var seriesColor = palette[getSeriesIndex(grp, 'line-plot', lineIdx) % palette.length];
+        if (grp.classList.contains('labels')) {
+          grp.querySelectorAll('text').forEach(function (t) {
+            t.setAttribute('fill', seriesColor);
+            t.setAttribute('font-size', '11.5');
+            t.setAttribute('font-weight', '600');
+            t.setAttribute('dy', '-4');
+            t.style.paintOrder = 'stroke';
+            t.style.stroke = haloColor;
+            t.style.strokeWidth = '3.5px';
+            t.style.strokeLinejoin = 'round';
+          });
+          return;
+        }
         var path = grp.querySelector('path');
         if (!path) return;
         var pts = parsePoints(path.getAttribute('d'));
         if (!pts.length) return;
         path.setAttribute('d', smoothPath(pts));
-        path.setAttribute('stroke', lineColor);
+        path.setAttribute('stroke', seriesColor);
         path.setAttribute('stroke-width', '2.2');
         path.setAttribute('stroke-linecap', 'round');
         pts.forEach(function (p) {
           grp.appendChild(svgEl('circle', {
             cx: p.x,
             cy: p.y,
-            r: '4',
+            r: '3.8',
             fill: dotFill,
-            stroke: lineColor,
+            stroke: seriesColor,
             'stroke-width': '2'
           }));
         });
       });
 
-      // Expand viewBox slightly if labels reach the edge (e.g. rightmost x-axis tick).
+      // Expand viewBox slightly if labels reach the edge (e.g. rightmost x-axis tick or legend).
       var main = svg.querySelector('g.main');
       if (main && typeof main.getBBox === 'function') {
         var box = main.getBBox();
@@ -152,15 +201,23 @@
   }
 
   function renderDiagrams() {
-    // Mermaid shares configuration globally. Serialize renders during rapid toggles.
+    // Mermaid shares configuration globally. Serialize renders during rapid toggles or route switches.
     queue = queue.then(async function () {
       if (!window.mermaid) return;
-      var nodes = Array.from(document.querySelectorAll('#main .mermaid'));
+      await nextFrame();
+      var nodes = Array.from(document.querySelectorAll('#main .mermaid')).filter(function (node) {
+        return node.isConnected;
+      });
       if (!nodes.length) return;
       var dark = document.documentElement.dataset.theme === 'dark';
+      var xyPalette = getXYPalette(dark);
       window.mermaid.initialize({
         startOnLoad: false,
         theme: 'base',
+        xyChart: {
+          showLegend: true,
+          legendFontSize: 12.5
+        },
         themeVariables: {
           darkMode: dark,
           background: dark ? '#1d2723' : '#efeee6',
@@ -172,15 +229,26 @@
           lineColor: dark ? '#adbdae' : '#5a7061',
           textColor: dark ? '#dfe8de' : '#263a30',
           fontFamily: 'system-ui, "Noto Sans CJK SC", sans-serif',
-          fontSize: '14px'
+          fontSize: '14px',
+          xyChart: {
+            titleColor: dark ? '#e6eadd' : '#202e26',
+            legendTextColor: dark ? '#e6eadd' : '#202e26',
+            plotColorPalette: xyPalette.join(', ')
+          }
         }
       });
-      nodes.forEach(function (node) {
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        if (!node.isConnected) continue;
         if (!sources.has(node)) sources.set(node, node.textContent);
         node.removeAttribute('data-processed');
         node.textContent = sources.get(node);
-      });
-      await window.mermaid.run({ nodes: nodes });
+        try {
+          await window.mermaid.run({ nodes: [node] });
+        } catch (err) {
+          console.error('Mermaid node rendering failed:', err);
+        }
+      }
       polishXYCharts(nodes, dark);
     }).catch(function (error) {
       console.error('Mermaid rendering failed:', error);
@@ -188,6 +256,7 @@
   }
 
   window.addEventListener('inkspace:themechange', renderDiagrams);
+  window.addEventListener('inkspace:mermaidready', renderDiagrams);
   window.$docsify.plugins = (window.$docsify.plugins || []).concat(function (hook) {
     hook.afterEach(function (html) {
       var template = document.createElement('template');

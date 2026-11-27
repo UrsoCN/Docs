@@ -117,8 +117,9 @@
     <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"></script>
     <!-- Mermaid 图表渲染支持 -->
     <script type="module">
-      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.esm.min.mjs";
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs";
       window.mermaid = mermaid;
+      window.dispatchEvent(new Event('inkspace:mermaidready'));
     </script>
     <script src="assets/inkspace-mermaid.js"></script>
     <!-- Obsidian 标注：保留标题与 +/- 折叠 -->
