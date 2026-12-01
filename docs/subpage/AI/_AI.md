@@ -41,6 +41,7 @@ tags:
 - [第 11 课：神经语音合成 (TTS)](./subsubpage/智能语音/第_11_课：神经语音合成-TTS.md)
 - [第 12 课：语音 NLU 与 LLM Agent](./subsubpage/智能语音/第_12_课：语音-NLU与LLM-Agent.md)
 - [第 13 课：Matcha-TTS 训练全流程与工程实战](./subsubpage/智能语音/第_13_课：Matcha-TTS训练全流程与工程实战.md)
+- [Matcha-TTS Daystar 模型 Backbone 架构说明](./subsubpage/智能语音/matcha_daystar模型架构介绍.md)
 <!-- AUTO-TOC:END -->
 
 ## Omni 与语言模型

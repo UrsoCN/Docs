@@ -49,6 +49,7 @@
     - [第 12 课：语音 NLU 与 LLM Agent](./subpage/AI/subsubpage/智能语音/第_12_课：语音-NLU与LLM-Agent.md)
     - [第 13 课：Matcha-TTS 训练全流程与工程实战](./subpage/AI/subsubpage/智能语音/第_13_课：Matcha-TTS训练全流程与工程实战.md)
     - [智能语音服务学习笔记](./subpage/AI/subsubpage/智能语音/智能语音服务学习笔记.md)
+    - [Matcha-TTS Daystar 模型 Backbone 架构说明](./subpage/AI/subsubpage/智能语音/matcha_daystar模型架构介绍.md)
   - CV
     - [目标检测人行道定制](./subpage/AI/subsubpage/CV/目标检测人行道定制.md)
     - [目标检测](./subpage/AI/subsubpage/CV/目标检测Demo.md)
@@ -96,11 +97,6 @@
 
 - [日志](./subpage/diary/_diary.md)
   - [TODO](./subpage/diary/subsubpage/TODO.md)
-  - 工作_投资
-    - [工作备份](./subpage/diary/subsubpage/工作_投资/工作备份.md)
-    - [恒生科技指数重排](./subpage/diary/subsubpage/工作_投资/恒生科技指数重排.md)
-    - [简历](./subpage/diary/subsubpage/工作_投资/简历.md)
-    - [牧原股份（002714）2026 深度分析：猪周期二次探底与寡头逻辑复盘](./subpage/diary/subsubpage/工作_投资/牧原股份（002714）2026深度分析：猪周期二次探底与寡头逻辑复盘.md)
   - 文档整理_随笔
     - [愚者-如何看待热搜“别再自我摆烂”?](./subpage/diary/subsubpage/文档整理_随笔/别再自我摆烂.md)
     - [关于使用docsify创建一个静态博客](./subpage/diary/subsubpage/文档整理_随笔/关于使用docsify创建一个静态博客.md)
@@ -110,6 +106,11 @@
     - [我的根本意见](./subpage/diary/subsubpage/文档整理_随笔/我的根本意见.md)
   - 物理_模拟
     - [电磁场模拟](./subpage/diary/subsubpage/物理_模拟/电磁场模拟.md)
+  - career
+    - [工作备份](./subpage/diary/subsubpage/career/工作备份.md)
+    - [恒生科技指数重排](./subpage/diary/subsubpage/career/恒生科技指数重排.md)
+    - [简历](./subpage/diary/subsubpage/career/简历.md)
+    - [牧原股份（002714）2026 深度分析：猪周期二次探底与寡头逻辑复盘](./subpage/diary/subsubpage/career/牧原股份（002714）2026深度分析：猪周期二次探底与寡头逻辑复盘.md)
 
 - [Linux&嵌入式](./subpage/Linux&嵌入式/_Linux&嵌入式.md)
   - [第 1 课：嵌入式系统是什么 + 本项目全局地图](./subpage/Linux&嵌入式/subsubpage/第_1_课：嵌入式系统是什么+本项目全局地图.md)

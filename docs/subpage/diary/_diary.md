@@ -36,11 +36,11 @@ tags:
 - [电磁场模拟](./subsubpage/物理_模拟/电磁场模拟.md)
 <!-- AUTO-TOC:END -->
 
-## 工作 / 投资
+## career
 
-<!-- AUTO-TOC:START dir="subsubpage/工作_投资" -->
-- [工作备份](./subsubpage/工作_投资/工作备份.md)
-- [恒生科技指数重排](./subsubpage/工作_投资/恒生科技指数重排.md)
-- [简历](./subsubpage/工作_投资/简历.md)
-- [牧原股份（002714）2026 深度分析：猪周期二次探底与寡头逻辑复盘](./subsubpage/工作_投资/牧原股份（002714）2026深度分析：猪周期二次探底与寡头逻辑复盘.md)
+<!-- AUTO-TOC:START dir="subsubpage/career" -->
+- [工作备份](./subsubpage/career/工作备份.md)
+- [恒生科技指数重排](./subsubpage/career/恒生科技指数重排.md)
+- [简历](./subsubpage/career/简历.md)
+- [牧原股份（002714）2026 深度分析：猪周期二次探底与寡头逻辑复盘](./subsubpage/career/牧原股份（002714）2026深度分析：猪周期二次探底与寡头逻辑复盘.md)
 <!-- AUTO-TOC:END -->
