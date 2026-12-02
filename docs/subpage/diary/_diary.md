@@ -44,3 +44,11 @@ tags:
 - [简历](./subsubpage/career/简历.md)
 - [牧原股份（002714）2026 深度分析：猪周期二次探底与寡头逻辑复盘](./subsubpage/career/牧原股份（002714）2026深度分析：猪周期二次探底与寡头逻辑复盘.md)
 <!-- AUTO-TOC:END -->
+
+## 灵感 / inspiration
+
+> 记录关于工作流、工具链与系统设计的一些构想，先写下想法，再逐步验证。
+
+<!-- AUTO-TOC:START dir="subsubpage/inspiration" -->
+- [面向 Coding Agent 的异步多 Agent 开发流水线](./subsubpage/inspiration/面向Coding_Agent的异步多Agent开发流水线.md)
+<!-- AUTO-TOC:END -->
