@@ -15,4 +15,4 @@
 [让docsify支持LaTeX](subpage/diary/subsubpage/文档整理_随笔/让docsify支持LaTeX.md)
 
 > [!important]
-> 感谢大肥鱼 deepseek & 龙娘 GPT
+> 感谢大肥鱼 deepseek & 龙娘 GPT & 猫猫 Gemini
