@@ -33,30 +33,26 @@ Main Agent 专注于需求分析、架构设计和主要 Coding；Review、CI、
 
 最初的设计是一个异步多 Agent 开发流水线：
 
-```text
-TODO
-  ↓
-Main Agent Coding
-  ↓
-代码快照 / Commit SHA
-  ↓
-Async QA
-  ├── PASS → Integration
-  └── FAIL → Repair → Re-QA
+```mermaid
+flowchart TD
+    TODO["TODO"] --> MAIN["Main Agent Coding"]
+    MAIN --> SNAP["代码快照 / Commit SHA"]
+    SNAP --> QA{"Async QA"}
+    QA -->|"PASS"| INT["Integration"]
+    QA -->|"FAIL"| REPAIR["Repair"]
+    REPAIR --> RQA["Re-QA"]
+    RQA --> QA
 ```
 
 随着设计深入，发现仅仅将任务委派给独立 Agent，并不能充分利用多个 Agent 的并行执行能力。
 
 传统 Workflow 通常采用严格的依赖顺序：
 
-```text
-Task A 完成
-    ↓
-Task B 开始
-    ↓
-Task B 完成
-    ↓
-Task C 开始
+```mermaid
+flowchart LR
+    A["Task A 完成"] --> B1["Task B 开始"]
+    B1 --> B2["Task B 完成"]
+    B2 --> C["Task C 开始"]
 ```
 
 但实际上，Task B 可能只需要 Task A 的最终结果来完成实际执行，而其前期的代码阅读、架构分析、设计和规划完全可以提前开始。
@@ -102,55 +98,43 @@ Task C 开始
 
 ### 2.2 整体架构
 
-```text
-                 Main Coding Agent
-                        │
-                        ▼
-                Task Instruction Stream
-                        │
-                        ▼
-                   Task Planner
-                        │
-                        ▼
-                  Dependency Graph
-                        │
-                        ▼
-              ┌─────────────────────┐
-              │    Issue Scheduler  │
-              │                     │
-              │ Dependency Checker │
-              │ Resource Scoreboard│
-              │ Priority Calculator│
-              │ Speculative Planner│
-              └──────────┬──────────┘
-                         │
-                         ▼
-                    Issue Queue
-                         │
-             ┌───────────┼───────────┐
-             │           │           │
-             ▼           ▼           ▼
-          Coding       Review       Testing
-          Worker       Worker       Worker
-             │           │           │
-             └───────────┼───────────┘
-                         │
-                         ▼
-                 Completion Buffer
-                         │
-                         ▼
-                  Result Validator
-                         │
-                         ▼
-                  Integration Queue
-                         │
-                         ▼
-                   Commit / Retire
-                         │
-                         ▼
-                  Dependency Update
-                         │
-                         └──────────→ Issue Scheduler
+```mermaid
+flowchart TD
+    MAIN["Main Coding Agent"] --> STREAM["Task Instruction Stream"]
+    STREAM --> PLANNER["Task Planner"]
+    PLANNER --> DAG["Dependency Graph"]
+    DAG --> SCHED
+
+    subgraph SCHED["Issue Scheduler"]
+        direction LR
+        DC["Dependency Checker"]
+        RS["Resource Scoreboard"]
+        PC["Priority Calculator"]
+        SP["Speculative Planner"]
+    end
+
+    SCHED --> QUEUE["Issue Queue"]
+
+    subgraph WORKERS["Agent Workers"]
+        direction LR
+        CODING["Coding Worker"]
+        REVIEW["Review Worker"]
+        TESTING["Testing Worker"]
+    end
+
+    QUEUE --> CODING
+    QUEUE --> REVIEW
+    QUEUE --> TESTING
+
+    CODING --> BUF["Completion Buffer"]
+    REVIEW --> BUF
+    TESTING --> BUF
+
+    BUF --> VALIDATOR["Result Validator"]
+    VALIDATOR --> IQ["Integration Queue"]
+    IQ --> COMMIT["Commit / Retire"]
+    COMMIT --> UPDATE["Dependency Update"]
+    UPDATE --> SCHED
 ```
 
 ### 2.3 动态任务发射
@@ -167,12 +151,12 @@ Task E：实现前端与数据库的联调
 
 依赖关系：
 
-```text
-A ─────→ C ─────┐
-                ├──→ E
-B ──────────────┘
-
-D （独立任务）
+```mermaid
+flowchart LR
+    A["Task A<br/>实现数据库接口"] --> C["Task C<br/>编写数据库接口测试"]
+    B["Task B<br/>编写前端页面"] --> E["Task E<br/>前端与数据库联调"]
+    C --> E
+    D["Task D<br/>实现日志系统"]
 ```
 
 调度器应该识别：
@@ -281,28 +265,22 @@ C 需要对应版本的输入产物。
 
 示意：
 
-```text
-                Snapshot V1
-                     │
-             ┌───────┴───────┐
-             │               │
-          Reader B        Writer A
-             │               │
-       Read / Analyze     Modify Code
-             │               │
-        Prepare Plan       Snapshot V2
-             │               │
-             │          Publish V2
-             │               │
-             ▼               │
-         Validation ◀────────┘
-             │
-       ┌─────┴─────┐
-       │           │
-     VALID       INVALID
-       │           │
-    Continue    Refresh
-                 Replan
+```mermaid
+flowchart TD
+    V1["Snapshot V1"] --> RB["Reader B"]
+    V1 --> WA["Writer A"]
+
+    RB --> R1["Read / Analyze"]
+    R1 --> R2["Prepare Plan"]
+    R2 --> VAL{"Validation"}
+
+    WA --> W1["Modify Code"]
+    W1 --> V2["Snapshot V2"]
+    V2 --> W2["Publish V2"]
+    W2 --> VAL
+
+    VAL -->|"VALID"| CONT["Continue"]
+    VAL -->|"INVALID"| REF["Refresh / Replan"]
 ```
 
 ### 4.2 不直接复刻 Linux RCU
@@ -405,15 +383,14 @@ Task B 需要判断：
 
 例如：
 
-```text
-Task A 修改 auth/api.ts
-
-Task B 的准备结果：
-  ├── 登录页面布局       VALID
-  ├── 按钮组件选择       VALID
-  ├── API 请求参数       INVALID
-  ├── 错误处理逻辑       INVALID
-  └── 页面动画方案       VALID
+```mermaid
+flowchart TD
+    A["Task A<br/>修改 auth/api.ts"] --> B["Task B<br/>Preparation 结果"]
+    B --> B1["登录页面布局<br/>VALID"]
+    B --> B2["按钮组件选择<br/>VALID"]
+    B --> B3["API 请求参数<br/>INVALID"]
+    B --> B4["错误处理逻辑<br/>INVALID"]
+    B --> B5["页面动画方案<br/>VALID"]
 ```
 
 只重新处理真正失效的部分。
@@ -570,40 +547,21 @@ Task B 不必等待 A 完成，可以提前：
 
 流程：
 
-```text
-       Task Created
-            │
-            ▼
-       Preparation
-            │
-      ┌─────┼─────┐
-      │     │     │
-     Read Analyze Plan
-      │     │     │
-      └─────┼─────┘
-            │
-            ▼
-      Prepared Artifact
-            │
-            ▼
-    Dependency Satisfied?
-            │
-            ▼
-        Validation
-            │
-       ┌────┴────┐
-       │         │
-     VALID     INVALID
-       │         │
-       │      Reprepare
-       │         │
-       └────┬────┘
-            │
-            ▼
-          Action
-            │
-            ▼
-        Verification
+```mermaid
+flowchart TD
+    TC["Task Created"] --> PREP["Preparation"]
+    PREP --> READ["Read"]
+    PREP --> ANALYZE["Analyze"]
+    PREP --> PLAN["Plan"]
+    READ --> PA["Prepared Artifact"]
+    ANALYZE --> PA
+    PLAN --> PA
+    PA --> DEP["Dependency Satisfied?"]
+    DEP --> VAL{"Validation"}
+    VAL -->|"VALID"| ACTION["Action"]
+    VAL -->|"INVALID"| REPREP["Reprepare"]
+    REPREP --> ACTION
+    ACTION --> VERIFY["Verification"]
 ```
 
 ### 6.3 Preparation 不等于禁止代码修改
@@ -628,35 +586,44 @@ Task B 不必等待 A 完成，可以提前：
 
 原有状态机：
 
-```text
-TODO
-  → CODING
-  → QA_PENDING
-  → QA_FAILED
-  → REPAIRING
-  → QA_RECHECK
-  → QA_PASSED
-  → INTEGRATED
-  → DONE
+```mermaid
+stateDiagram-v2
+    [*] --> TODO
+    TODO --> CODING
+    CODING --> QA_PENDING
+    QA_PENDING --> QA_FAILED: FAIL
+    QA_PENDING --> QA_PASSED: PASS
+    QA_FAILED --> REPAIRING
+    REPAIRING --> QA_RECHECK
+    QA_RECHECK --> QA_FAILED: FAIL
+    QA_RECHECK --> QA_PASSED: PASS
+    QA_PASSED --> INTEGRATED
+    INTEGRATED --> DONE
+    DONE --> [*]
 ```
 
 扩展为：
 
-```text
-BACKLOG
-  → READY
-  → PREPARING
-  → PREPARED
-  → WAITING_DEPENDENCY
-  → VALIDATING
-      ├── VALID → ACTION_READY
-      └── INVALID → REPREPARING
-  → EXECUTING
-  → QA_PENDING
-  → QA_FAILED / QA_PASSED
-  → REPAIRING
-  → INTEGRATING
-  → DONE
+```mermaid
+stateDiagram-v2
+    [*] --> BACKLOG
+    BACKLOG --> READY
+    READY --> PREPARING
+    PREPARING --> PREPARED
+    PREPARED --> WAITING_DEPENDENCY
+    WAITING_DEPENDENCY --> VALIDATING
+    VALIDATING --> ACTION_READY: VALID
+    VALIDATING --> REPREPARING: INVALID
+    REPREPARING --> PREPARED
+    ACTION_READY --> EXECUTING
+    EXECUTING --> QA_PENDING
+    QA_PENDING --> QA_FAILED: FAIL
+    QA_PENDING --> QA_PASSED: PASS
+    QA_FAILED --> REPAIRING
+    REPAIRING --> QA_PENDING: Re-QA
+    QA_PASSED --> INTEGRATING
+    INTEGRATING --> DONE
+    DONE --> [*]
 ```
 
 另外保留：
@@ -681,20 +648,16 @@ Task DAG 描述任务之间的依赖。
 
 例如：
 
-```text
-TASK-B
-  │
-  ├── Artifact 1: Architecture Analysis
-  │       └── Depends on: project_structure
-  │
-  ├── Artifact 2: API Integration Plan
-  │       └── Depends on: auth_api
-  │
-  ├── Artifact 3: UI Component Plan
-  │       └── Depends on: component_library
-  │
-  └── Artifact 4: Error Handling Strategy
-          └── Depends on: error_contract
+```mermaid
+flowchart TD
+    T["TASK-B"] --> A1["Artifact 1<br/>Architecture Analysis"]
+    T --> A2["Artifact 2<br/>API Integration Plan"]
+    T --> A3["Artifact 3<br/>UI Component Plan"]
+    T --> A4["Artifact 4<br/>Error Handling Strategy"]
+    A1 --> S1["project_structure"]
+    A2 --> S2["auth_api"]
+    A3 --> S3["component_library"]
+    A4 --> S4["error_contract"]
 ```
 
 当 Task A 更新 auth_api：
@@ -705,21 +668,14 @@ TASK-B
 
 ### 7.2 两层依赖图
 
-```text
-                Task DAG
-                   │
-             ┌─────┴─────┐
-             │           │
-           Task A      Task B
-                         │
-                  Artifact DAG
-                         │
-              ┌──────────┼──────────┐
-              │          │          │
-          Analysis    API Plan    UI Plan
-              │          │          │
-          Project     Auth API   Component
-          Structure     V1       Library V1
+```mermaid
+flowchart TD
+    TDAG["Task DAG"] --> TA["Task A"]
+    TDAG --> TB["Task B"]
+    TB --> ADAG["Artifact DAG"]
+    ADAG --> AN["Analysis"] --> PS["Project Structure"]
+    ADAG --> AP["API Plan"] --> AA["Auth API V1"]
+    ADAG --> UP["UI Plan"] --> CL["Component Library V1"]
 ```
 
 两层图各自解决不同问题：
@@ -737,19 +693,15 @@ TASK-B
 
 Agent 不应该成为任务的永久主人，而应该是执行单元。
 
-```text
-Execution Units
-  │
-  ├── Coding Workers
-  │     ├── Codex
-  │     ├── OpenCode
-  │     └── Other Harness
-  │
-  ├── Review Workers
-  │
-  ├── Test Workers
-  │
-  └── Repair Workers
+```mermaid
+flowchart TD
+    EU["Execution Units"] --> CW["Coding Workers"]
+    EU --> RW["Review Workers"]
+    EU --> TW["Test Workers"]
+    EU --> RPW["Repair Workers"]
+    CW --> CODEX["Codex"]
+    CW --> OC["OpenCode"]
+    CW --> OH["Other Harness"]
 ```
 
 Scheduler 负责：
@@ -867,12 +819,11 @@ CPU 通常通过 Reorder Buffer 按程序顺序退休，以保持架构状态的
 
 例如：
 
-```text
-Task A → QA PASS → Integration A → DONE
-
-Task B → QA PASS → Integration B → DONE
-
-Task C → QA PASS → Integration C → DONE
+```mermaid
+flowchart TD
+    A1["Task A"] --> A2["QA PASS"] --> A3["Integration A"] --> A4["DONE"]
+    B1["Task B"] --> B2["QA PASS"] --> B3["Integration B"] --> B4["DONE"]
+    C1["Task C"] --> C2["QA PASS"] --> C3["Integration C"] --> C4["DONE"]
 ```
 
 相互独立的任务可以分别完成集成。
@@ -883,26 +834,17 @@ Task C → QA PASS → Integration C → DONE
 
 QA PASS 不等于最终 DONE。
 
-```text
-QA PASS
-   ↓
-Integration Queue
-   ↓
-检查目标分支变化
-   ↓
-生成 Merge Candidate
-   ↓
-检查冲突
-   ↓
-合并候选验证
-   ↓
-人工审批 / 自动批准策略
-   ↓
-Merge
-   ↓
-最终 CI
-   ↓
-DONE
+```mermaid
+flowchart TD
+    QP["QA PASS"] --> IQ["Integration Queue"]
+    IQ --> CHK["检查目标分支<br/>变化"]
+    CHK --> MC["生成 Merge Candidate"]
+    MC --> CONF["检查冲突"]
+    CONF --> VAL["合并候选验证"]
+    VAL --> APPROVE["人工审批 / 自动批准策略"]
+    APPROVE --> MERGE["Merge"]
+    MERGE --> CI["最终 CI"]
+    CI --> DONE["DONE"]
 ```
 
 QA 验证的 Commit 和最终 Merge Result 可能不是同一个代码状态。
@@ -925,21 +867,37 @@ QA 验证的 Commit 和最终 Merge Result 可能不是同一个代码状态。
 
 管理具体 Agent 执行生命周期：
 
-```text
-CREATED
-  → STARTING
-  → RUNNING
-  → COMPLETED / FAILED / CANCELLED / TIMEOUT
+```mermaid
+stateDiagram-v2
+    [*] --> CREATED
+    CREATED --> STARTING
+    STARTING --> RUNNING
+    RUNNING --> COMPLETED
+    RUNNING --> FAILED
+    RUNNING --> CANCELLED
+    RUNNING --> TIMEOUT
+    COMPLETED --> [*]
+    FAILED --> [*]
+    CANCELLED --> [*]
+    TIMEOUT --> [*]
 ```
 
 **QA Run State**
 
 管理验证生命周期：
 
-```text
-QUEUED
-  → RUNNING
-  → PASSED / FAILED / INCONCLUSIVE / STALE
+```mermaid
+stateDiagram-v2
+    [*] --> QUEUED
+    QUEUED --> RUNNING
+    RUNNING --> PASSED
+    RUNNING --> FAILED
+    RUNNING --> INCONCLUSIVE
+    RUNNING --> STALE
+    PASSED --> [*]
+    FAILED --> [*]
+    INCONCLUSIVE --> [*]
+    STALE --> [*]
 ```
 
 一个 Task 可以经历多次 Coding、QA 和 Repair。
@@ -996,26 +954,14 @@ MCP Server 不应该成为异步任务的唯一生命周期宿主。
 
 推荐：
 
-```text
-             Coding Agent
-                  │
-                  ▼
-              MCP Server
-                  │
-                  ▼
-             Workflow Core
-                  │
-          ┌───────┼────────┐
-          │       │        │
-        SQLite Scheduler Event Log
-                  │
-                  ▼
-          Background Supervisor
-                  │
-          ┌───────┼────────┐
-          │       │        │
-         Main     QA     Repair
-         Worker  Worker  Worker
+```mermaid
+flowchart TD
+    CA["Coding Agent"] --> MCP["MCP Server"]
+    MCP --> WC["Workflow Core<br/>SQLite<br/>Scheduler<br/>Event Log"]
+    WC --> SUP["Background Supervisor"]
+    SUP --> MAIN["Main Worker"]
+    SUP --> QA["QA Worker"]
+    SUP --> REPAIR["Repair Worker"]
 ```
 
 MCP 客户端退出或重新连接，不应导致后台执行系统丢失任务状态。
@@ -1398,70 +1344,43 @@ Planner 使用 LLM 生成 Task DAG 和 Artifact DAG。
 
 最初的 Coding Agent：
 
-```text
-Thinking
-   ↓
-Coding
-   ↓
-Testing
-   ↓
-Fixing
+```mermaid
+flowchart LR
+    THINK["Thinking"] --> CODE["Coding"]
+    CODE --> TEST["Testing"]
+    TEST --> FIX["Fixing"]
 ```
 
 第一阶段的异步多 Agent：
 
-```text
-              Orchestrator
-                   │
-        ┌──────────┼──────────┐
-        │          │          │
-       Main       QA        Repair
-        │          │          │
-      Coding    Review     Bug Fix
-        └──────────┼──────────┘
-                   │
-               Integrator
-                   │
-                Git History
+```mermaid
+flowchart TD
+    O["Orchestrator"] --> MAIN["Main<br/>Coding"]
+    O --> QA["QA<br/>Review"]
+    O --> REPAIR["Repair<br/>Bug Fix"]
+    MAIN --> INT["Integrator"]
+    QA --> INT
+    REPAIR --> INT
+    INT --> GIT["Git History"]
 ```
 
 进一步演进后的乱序执行：
 
-```text
-             Task Instruction Stream
-                       │
-                       ▼
-                Dependency Graph
-                       │
-                       ▼
-                 Issue Scheduler
-                       │
-              ┌────────┴────────┐
-              │                 │
-       Speculative          Ready
-       Preparation          Actions
-              │                 │
-              └────────┬────────┘
-                       │
-                 Agent Workers
-                       │
-                       ▼
-                Completion Buffer
-                       │
-                       ▼
-               Version Validation
-                       │
-             ┌─────────┴─────────┐
-             │                   │
-          Reusable           Recompute
-             │                   │
-             └─────────┬─────────┘
-                       │
-                       ▼
-                  Integration
-                       │
-                       ▼
-                   Git History
+```mermaid
+flowchart TD
+    TIS["Task Instruction Stream"] --> DG["Dependency Graph"]
+    DG --> IS["Issue Scheduler"]
+    IS --> SP["Speculative Preparation"]
+    IS --> RA["Ready Actions"]
+    SP --> AW["Agent Workers"]
+    RA --> AW
+    AW --> CB["Completion Buffer"]
+    CB --> VV["Version Validation"]
+    VV --> REUSE["Reusable"]
+    VV --> RECOMP["Recompute"]
+    REUSE --> INT["Integration"]
+    RECOMP --> INT
+    INT --> GH["Git History"]
 ```
 
 传统 Workflow 调度的是任务。
