@@ -112,7 +112,7 @@
     - [简历](./subpage/diary/subsubpage/career/简历.md)
     - [牧原股份（002714）2026 深度分析：猪周期二次探底与寡头逻辑复盘](./subpage/diary/subsubpage/career/牧原股份（002714）2026深度分析：猪周期二次探底与寡头逻辑复盘.md)
   - inspiration
-    - [面向 Coding Agent 的异步多 Agent 开发流水线](./subpage/diary/subsubpage/inspiration/面向Coding_Agent的异步多Agent开发流水线.md)
+    - [面向 Coding Agent 的异步乱序多 Agent 执行引擎](./subpage/diary/subsubpage/inspiration/面向Coding_Agent的异步乱序多Agent执行引擎.md)
 
 - [Linux&嵌入式](./subpage/Linux&嵌入式/_Linux&嵌入式.md)
   - [第 1 课：嵌入式系统是什么 + 本项目全局地图](./subpage/Linux&嵌入式/subsubpage/第_1_课：嵌入式系统是什么+本项目全局地图.md)
