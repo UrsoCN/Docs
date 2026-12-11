@@ -7,6 +7,7 @@
 .trash
 
 local_docs
+python_sdk
 __pycache__
 .idea
 

@@ -49,6 +49,7 @@
     - [第 12 课：语音 NLU 与 LLM Agent](./subpage/AI/subsubpage/智能语音/第_12_课：语音-NLU与LLM-Agent.md)
     - [第 13 课：Matcha-TTS 训练全流程与工程实战](./subpage/AI/subsubpage/智能语音/第_13_课：Matcha-TTS训练全流程与工程实战.md)
     - [智能语音服务学习笔记](./subpage/AI/subsubpage/智能语音/智能语音服务学习笔记.md)
+    - [端侧中英双语流匹配语音合成系统的全链路机理分析与联合优化：合成蒸馏治理、时长对齐重构与声码器域适配](./subpage/AI/subsubpage/智能语音/daystar_bilingual_matcha_tts_technical_paper.md)
     - [Matcha-TTS Daystar 模型 Backbone 架构说明](./subpage/AI/subsubpage/智能语音/matcha_daystar模型架构介绍.md)
   - CV
     - [目标检测人行道定制](./subpage/AI/subsubpage/CV/目标检测人行道定制.md)
