@@ -64,6 +64,7 @@ tags:
 ## 论文
 
 <!-- AUTO-TOC:START dir="subsubpage/论文" -->
+- [360°-JEPA: Latent Prediction Is All You Need](./subsubpage/论文/360-JEPA_球面射线对齐的潜在空间预测与全景视觉表征适配.md)
 - [导出JabRef引文到Word](./subsubpage/论文/导出JabRef引文到Word.md)
 - [Attention Is All You Need：从零读懂 Transformer](./subsubpage/论文/Attention_Is_All_You_Need_Transformer基础解析.md)
 - [DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation](./subsubpage/论文/DSpark_Confidence_Scheduled_Speculative_Decoding.md)
