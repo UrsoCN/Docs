@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>前沿大模型五基准综合实测对比</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --amber: #b8732a;
+  --red: #b5453c;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --amber: #e2a75c;
+  --red: #e07a72;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+@media (max-width: 720px) {
+  .metrics-grid { grid-template-columns: 1fr; }
+}
+.metric-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.metric-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+  margin-bottom: 2px;
+}
+.metric-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.m-row { margin-bottom: 10px; }
+.m-row:last-child { margin-bottom: 0; }
+.m-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.m-name { font-weight: 600; color: var(--heading); }
+.m-val { font-family: var(--mono); font-weight: 650; color: var(--heading); }
+.m-track {
+  height: 18px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.m-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.45s cubic-bezier(.22,1,.36,1);
+}
+.split-panel {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.split-panel.visible { display: block; }
+.split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+@media (max-width: 600px) {
+  .split-grid { grid-template-columns: 1fr; }
+}
+.split-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.split-model { font-size: 13px; font-weight: 650; color: var(--heading); margin-bottom: 8px; }
+.split-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.split-line:last-child { border-bottom: none; }
+.badge-warn {
+  display: inline-block;
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--red);
+  font-weight: 600;
+}
+.badge-ok {
+  display: inline-block;
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--accent);
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">前沿大模型五基准综合实测：Freehand 与 Pi 领跑性价比</div>
+      <div class="subtitle">GPT-6-astra 与 Claude Opus 5.5 在 5 大基准共 10 组前沿设置下的汇总表现（arXiv:2612.02442v2 口径）</div>
+    </div>
+    <div class="controls">
+      <button class="btn active" data-view="overview">五底座三维总览</button>
+      <button class="btn" data-view="dsh-split">拆解 DSH 跨模型分化</button>
+    </div>
+  </div>
+
+  <div id="view-overview" class="metrics-grid">
+    <div class="metric-box">
+      <div class="metric-title">平均通过率（越高越好）</div>
+      <div class="metric-sub">5 大基准 × 2 前沿模型均值</div>
+      <div id="col-score"></div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-title">单任务均价（越低越好）</div>
+      <div class="metric-sub">统一标价口径（USD / task）</div>
+      <div id="col-cost"></div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-title">归一化平均净耗时（越低越好）</div>
+      <div class="metric-sub">分钟 / task（Freehand 为 1.00× 基线）</div>
+      <div id="col-time"></div>
+    </div>
+  </div>
+
+  <div id="view-dsh-split" class="split-panel">
+    <div style="font-size:13.5px;font-weight:650;color:var(--heading);">为什么 DSH 默认 Standard 模式均价高达 $13.31？跨模型分化是关键</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.55;">
+      按模型拆解五基准均值可见：DSH 搭配 Claude Opus 5.5 时表现接近 Pi（59.9% / $5.25），但搭配 GPT-6-astra 时单任务开销飙升至 $21.36（在 Terminal-Bench Science 上单题高达 $59.71），直接拉高均值。切换至 DSH Minimal 预设后，准确率与 Freehand 仅差 0.3 pp。
+    </div>
+    <div class="split-grid">
+      <div class="split-card">
+        <div class="split-model">搭配 Claude Opus 5.5（5 基准均值）</div>
+        <div class="split-line"><span>Freehand</span><span class="mono"><b>63.6%</b> · <span class="badge-ok">$3.00</span></span></div>
+        <div class="split-line"><span>DSH (Standard, 34 工具)</span><span class="mono"><b>59.9%</b> · $5.25</span></div>
+        <div class="split-line"><span>成本倍率（DSH / Freehand）</span><span class="mono">1.75×</span></div>
+      </div>
+      <div class="split-card">
+        <div class="split-model">搭配 GPT-6-astra（5 基准均值）</div>
+        <div class="split-line"><span>Freehand</span><span class="mono"><b>62.8%</b> · <span class="badge-ok">$3.81</span></span></div>
+        <div class="split-line"><span>DSH (Standard, 34 工具)</span><span class="mono"><b>55.0%</b> · <span class="badge-warn">$21.36</span></span></div>
+        <div class="split-line"><span>成本倍率（DSH / Freehand）</span><span class="mono badge-warn">5.61×</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    基准范围：Terminal-Bench 4、Terminal-Bench Science、Agents' Last Exam、OSWorld 2.1、AutomationBench。第一方原生均值为 Codex CLI 与 Claude Code 均值。注：Freehand 论文为作者团队预印本自测，Pi 的性价比优势亦获 UC Berkeley / Arena 独立研究 <code>HarnessTax</code>（7,092 次运行）交叉印证。
+  </div>
+</div>
+
+<script>
+const DATA = [
+  { name: 'Freehand', score: 63.2, cost: 3.41, time: 31.7, color: 'var(--accent)' },
+  { name: 'Pi', score: 59.3, cost: 4.59, time: 36.5, color: 'var(--blue)' },
+  { name: '第一方原生均值', score: 58.4, cost: 6.48, time: 33.0, color: 'var(--slate)' },
+  { name: 'DSH (Standard)', score: 57.4, cost: 13.31, time: 35.2, color: 'var(--amber)' },
+  { name: 'OpenCode', score: 56.8, cost: 5.06, time: 32.0, color: '#7c6fa6' }
+];
+
+function renderColumn(id, items, key, maxVal, fmt, colorFn) {
+  document.getElementById(id).innerHTML = items.map(d => {
+    const pct = Math.max(4, (d[key] / maxVal) * 100);
+    const barColor = colorFn ? colorFn(d) : d.color;
+    return `
+      <div class="m-row">
+        <div class="m-top">
+          <span class="m-name">${d.name}</span>
+          <span class="m-val">${fmt(d[key])}</span>
+        </div>
+        <div class="m-track">
+          <div class="m-bar" style="width:${pct}%;background:${barColor}"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+renderColumn('col-score', DATA, 'score', 70, v => v.toFixed(1) + '%');
+renderColumn('col-cost', DATA, 'cost', 14.5, v => '$' + v.toFixed(2), d => d.cost > 10 ? 'var(--red)' : d.color);
+renderColumn('col-time', DATA, 'time', 42, v => v.toFixed(1) + ' min');
+
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const view = btn.dataset.view;
+    document.getElementById('view-overview').style.display = view === 'overview' ? 'grid' : 'none';
+    document.getElementById('view-dsh-split').classList.toggle('visible', view === 'dsh-split');
+    if (window.__notifyHeight) window.__notifyHeight();
+  });
+});
+</script>
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+</body>
+</html>

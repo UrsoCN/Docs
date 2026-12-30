@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>主流 Agent Harness 静态前缀与默认工具对比</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --amber: #b8732a;
+  --red: #b5453c;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --amber: #e2a75c;
+  --red: #e07a72;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--heading);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel-unit {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.row {
+  margin-bottom: 12px;
+}
+.row:last-child { margin-bottom: 0; }
+.row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+}
+.name {
+  font-weight: 600;
+  color: var(--heading);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tag {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+.val {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--heading);
+}
+.track {
+  height: 22px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+.bar {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.45s cubic-bezier(.22,1,.36,1), filter 0.15s ease;
+  cursor: pointer;
+}
+.bar:hover { filter: brightness(1.08); }
+.ratio-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (max-width: 560px) {
+  .summary-strip { grid-template-columns: 1fr; }
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.kpi-label { font-size: 11px; color: var(--muted); }
+.kpi-value { font-size: 15px; font-weight: 700; color: var(--heading); font-family: var(--mono); margin-top: 2px; }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">主流 Agent Harness 静态前缀开销与默认工具面对比</div>
+      <div class="subtitle">每轮模型请求均需重发静态系统提示词与工具 Schema，起跑线差异直接构成“底座税（Harness Tax）”</div>
+    </div>
+    <div class="controls" role="tablist" aria-label="排序方式">
+      <button class="btn active" data-sort="tokens">按前缀 Token 排序</button>
+      <button class="btn" data-sort="tools">按默认工具数排序</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>静态前缀规模（System Prompt + Tools）</span>
+        <span class="panel-unit">K tokens</span>
+      </div>
+      <div id="tokens-chart"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">
+        <span>默认挂载工具数量</span>
+        <span class="panel-unit">tools</span>
+      </div>
+      <div id="tools-chart"></div>
+    </div>
+  </div>
+
+  <div class="summary-strip">
+    <div class="kpi">
+      <div class="kpi-label">Freehand vs. Codex 前缀差</div>
+      <div class="kpi-value">43.1×</div>
+      <div class="kpi-sub">0.35K vs. 15.1K tokens / 轮</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">DSH Standard vs. Pi 工具面</div>
+      <div class="kpi-value">34 vs. 4</div>
+      <div class="kpi-sub">DSH 含 7 个子代理与工作流工具</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">闲置 Schema 成本占比（参考）</div>
+      <div class="kpi-value">最高 31%</div>
+      <div class="kpi-sub">Claude Code 23 工具中 18 个全程零调用</div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    数据口径：来自 Freehand 预印本（<code>arXiv:2612.02442v2</code>）与 UC Berkeley / Arena <code>HarnessTax</code>（<code>arXiv:2612.05657</code>）静态审计。Freehand 为 202 词纯描述提示 + 单 <code>bash</code>；Pi 默认启用 4 工具（MCP/Codemode 延迟装载）；DSH 为默认 Standard 预设（可切换至单工具 PTC 或 Minimal 预设）。
+  </div>
+</div>
+
+<script>
+const ITEMS = [
+  { name: 'Freehand', badge: '极简单 Shell', tokens: 0.35, tools: 1, color: 'var(--accent)', note: '1× 基准 · 仅 1 个自设超时 bash' },
+  { name: 'Pi', badge: '微核 4 工具', tokens: 1.20, tools: 4, color: 'var(--blue)', note: '3.4× 前缀 · read/write/edit/bash' },
+  { name: 'DSH (Standard)', badge: '全功能默认预设', tokens: 6.50, tools: 34, color: 'var(--amber)', note: '18.6× 前缀 · 含子代理/计划/Web 等' },
+  { name: 'Codex (对照)', badge: '厂商原生底座', tokens: 15.10, tools: 23, color: 'var(--red)', note: '43.1× 前缀 · 冗长流程指令 + 工具说明' }
+];
+
+const MAX_TOKENS = 16;
+const MAX_TOOLS = 36;
+
+function render(sortKey) {
+  const sorted = [...ITEMS].sort((a, b) => a[sortKey] - b[sortKey]);
+
+  const tokensEl = document.getElementById('tokens-chart');
+  const toolsEl = document.getElementById('tools-chart');
+
+  tokensEl.innerHTML = sorted.map(d => {
+    const pct = Math.max(2.5, (d.tokens / MAX_TOKENS) * 100);
+    return `
+      <div class="row">
+        <div class="row-head">
+          <span class="name">${d.name} <span class="tag">${d.badge}</span></span>
+          <span class="val">${d.tokens.toFixed(2)}K</span>
+        </div>
+        <div class="track" title="${d.name}: ${d.tokens}K tokens">
+          <div class="bar" style="width:${pct}%; background:${d.color}"></div>
+        </div>
+        <div class="ratio-hint">${d.note}</div>
+      </div>`;
+  }).join('');
+
+  toolsEl.innerHTML = sorted.map(d => {
+    const pct = Math.max(3, (d.tools / MAX_TOOLS) * 100);
+    return `
+      <div class="row">
+        <div class="row-head">
+          <span class="name">${d.name}</span>
+          <span class="val">${d.tools} 个</span>
+        </div>
+        <div class="track" title="${d.name}: ${d.tools} 个默认工具">
+          <div class="bar" style="width:${pct}%; background:${d.color}"></div>
+        </div>
+        <div class="ratio-hint">${d.tools === 1 ? '所有扩展通过外部 CLI 惰性调用' : d.tools === 4 ? 'MCP 默认走 QuickJS Codemode 沙箱' : d.tools === 34 ? '支持切换至 PTC（单 run_code）或 Minimal' : '厂商原生深度绑定工具集'}</div>
+      </div>`;
+  }).join('');
+
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.sort);
+  });
+});
+
+render('tokens');
+</script>
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+</body>
+</html>

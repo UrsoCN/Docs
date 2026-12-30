@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>模型档位交叉效应：前沿模型 vs 中轻量模型反转</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --amber: #b8732a;
+  --red: #b5453c;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --amber: #e2a75c;
+  --red: #e07a72;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 680px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+.zone {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.zone-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.zone-title { font-size: 13px; font-weight: 650; color: var(--heading); }
+.pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+.pill-green { background: var(--accent-soft); color: var(--accent); }
+.pill-amber { background: rgba(184, 115, 42, 0.14); color: var(--amber); }
+.pair {
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.pair:last-child { border-bottom: none; padding-bottom: 2px; }
+.pair-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.model-name { font-size: 12.5px; font-weight: 650; color: var(--heading); }
+.delta { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.delta-pos { color: var(--accent); }
+.delta-neg { color: var(--amber); }
+.bar-row {
+  display: grid;
+  grid-template-columns: 102px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+}
+.bar-row:last-child { margin-bottom: 0; }
+.bar-lbl { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track {
+  height: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar-fill { height: 100%; border-radius: 3px; }
+.bar-num { font-family: var(--mono); font-weight: 600; text-align: right; color: var(--heading); }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.leg-item { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">能力边界反转：前沿模型上 Freehand 领先，中轻量模型上原生底座（含 DSH）反超</div>
+      <div class="subtitle">预设工作流与专用工具对中轻量模型是“拐杖（Crutch）”，对顶级前沿模型则容易沦为“牢笼（Cage）”</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="zone">
+      <div class="zone-head">
+        <span class="zone-title">中轻量模型 · Terminal-Bench 4（5 轮均值）</span>
+        <span class="pill pill-amber">结构化底座反超 +5.1~6.7 pp</span>
+      </div>
+      <div id="mid-tier"></div>
+    </div>
+
+    <div class="zone">
+      <div class="zone-head">
+        <span class="zone-title">前沿旗舰模型 · 同源五基准均值（v2 口径）</span>
+        <span class="pill pill-green">Freehand 领先 +3.7~7.8 pp</span>
+      </div>
+      <div id="frontier-tier"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="leg-item"><span class="dot" style="background:var(--accent)"></span>Freehand（极简单 Shell + 自编辑上下文）</span>
+    <span class="leg-item"><span class="dot" style="background:var(--amber)"></span>原生 / 结构化底座（DSH / Claude Code / Codex）</span>
+  </div>
+
+  <div class="footnote">
+    关键对照：同一版本的 <b>DeepSeek Harness</b> 搭配 DeepSeek V4.1 Flash 时在 Terminal-Bench 4 上领先 Freehand <b>+5.1 pp</b>（28.9% vs. 23.8%），但搭配跨厂旗舰模型时反而落后（五基准均值落后 Claude Opus 5.5 3.7 pp、落后 GPT-6-astra 7.8 pp；TB4 单项亦落后 4.4 / 6.0 pp）。
+  </div>
+</div>
+
+<script>
+const MID_DATA = [
+  { model: 'DeepSeek V4.1 Flash', nativeName: 'DSH', nativeVal: 28.9, fhVal: 23.8, delta: 'DSH +5.1 pp' },
+  { model: 'GPT-6 Sol', nativeName: 'Codex', nativeVal: 34.9, fhVal: 29.2, delta: 'Codex +5.7 pp' },
+  { model: 'Claude Sonnet 5.5', nativeName: 'Claude Code', nativeVal: 41.6, fhVal: 34.9, delta: 'CC +6.7 pp' }
+];
+
+const FRONTIER_DATA = [
+  { model: 'GPT-6-astra（5 基准）', nativeName: 'DSH (Std)', nativeVal: 55.0, fhVal: 62.8, delta: 'Freehand +7.8 pp' },
+  { model: 'Claude Opus 5.5（5 基准）', nativeName: 'DSH (Std)', nativeVal: 59.9, fhVal: 63.6, delta: 'Freehand +3.7 pp' },
+  { model: '旗舰 10 组均值（vs. 原生）', nativeName: '第一方原生', nativeVal: 58.4, fhVal: 63.2, delta: 'Freehand +4.8 pp' }
+];
+
+function renderPairs(elId, rows, maxVal, positive) {
+  document.getElementById(elId).innerHTML = rows.map(r => `
+    <div class="pair">
+      <div class="pair-head">
+        <span class="model-name">${r.model}</span>
+        <span class="delta ${positive ? 'delta-pos' : 'delta-neg'}">${r.delta}</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-lbl">${r.nativeName}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(r.nativeVal/maxVal)*100}%;background:var(--amber)"></div></div>
+        <span class="bar-num">${r.nativeVal.toFixed(1)}%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-lbl">Freehand</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(r.fhVal/maxVal)*100}%;background:var(--accent)"></div></div>
+        <span class="bar-num">${r.fhVal.toFixed(1)}%</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+renderPairs('mid-tier', MID_DATA, 50, false);
+renderPairs('frontier-tier', FRONTIER_DATA, 72, true);
+</script>
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+</body>
+</html>
