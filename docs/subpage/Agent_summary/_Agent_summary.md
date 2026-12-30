@@ -16,7 +16,6 @@ tags:
 - [机器狗（四足机器人）上的无图惯性导航方案综述](./subsubpage/机器狗无图惯性导航方案调研.md)
 - [架构设计的鸡零狗碎：多任务服务设计启示](./subsubpage/架构设计的鸡零狗碎_多任务服务设计启示.md)
 - [四轮独立驱动/转向底盘轮式里程计算法（ROS 2 Humble）](./subsubpage/四轮独立驱动转向底盘轮式里程计算法_ROS2.md)
-- [Pi、DeepSeek Harness 与 Freehand 深度对比：三大主流 Agent Harness 的架构哲学、实测表现与评测困局](./subsubpage/Agent_Harness_深度对比_Pi_vs_DSH_vs_Freehand.md)
 - [AI-IO: 空气动力学启发的实时惯性里程计](./subsubpage/AI-IO_空气动力学启发的实时惯性里程计.md)
 - [Algorithmica《面向现代硬件的算法》：性能工程导读](./subsubpage/Algorithmica_面向现代硬件的性能工程导读.md)
 - [CodeGraph: AI 代码知识图谱工具](./subsubpage/CodeGraph_代码知识图谱工具.md)
