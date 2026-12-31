@@ -10,6 +10,7 @@
   - [CodeGraph: AI 代码知识图谱工具](./subpage/Agent_summary/subsubpage/CodeGraph_代码知识图谱工具.md)
   - [eBPF 可编程网络仿真：原理、实现路径与生态](./subpage/Agent_summary/subsubpage/eBPF_可编程网络仿真_原理与实现路径.md)
   - [gguf_mix_inference — Fun-ASR-GGUF C++ 原生推理实现分析](./subpage/Agent_summary/subsubpage/gguf_mix_inference_Fun-ASR-GGUF-C++原生实现分析.md)
+  - [超越梯度与代码复辟：翁家翌“启发式学习”范式的实证解构、学术谱系与底座合流](./subpage/Agent_summary/subsubpage/Heuristic_Learning_翁家翌启发式学习范式深度研究.md)
   - [Loop Engineering: 从提示词工程到循环设计](./subpage/Agent_summary/subsubpage/Loop-Engineering_从提示词工程到循环设计.md)
   - [OpenTera WebRTC 生态：音视频框架 + ROS 2 遥操作集成](./subpage/Agent_summary/subsubpage/opentera-webrtc_机器人遥操作音视频流框架分析.md)
   - [从底层底座到常驻助手：2026 年个人助理与 Bot 类 AI Agent 全景深度解析](./subpage/Agent_summary/subsubpage/Personal_Agent_与_Bot_生态全景深度解析.md)

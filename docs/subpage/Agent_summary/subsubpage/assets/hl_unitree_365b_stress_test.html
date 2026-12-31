@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>365 字节开环转笔的仿真韧性与“摩擦力悬崖”压力测试</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+}
+@media (max-width: 740px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 15px;
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.panel-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0 12px;
+  line-height: 1.45;
+}
+.row {
+  margin-bottom: 10px;
+}
+.row:last-child { margin-bottom: 0; }
+.row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  margin-bottom: 4px;
+  gap: 8px;
+}
+.r-name { font-weight: 600; color: var(--heading); }
+.r-val { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+.track {
+  height: 17px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.25s ease;
+}
+.r-note {
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.cliff-alert {
+  margin-top: 12px;
+  background: var(--red-soft);
+  border: 1px solid color-mix(in srgb, var(--red) 45%, var(--line));
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  color: var(--heading);
+  line-height: 1.5;
+}
+.cliff-alert b { color: var(--red); }
+
+.cal-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
+}
+.cal-box:last-child { margin-bottom: 0; }
+.cal-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--heading);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cal-text {
+  font-size: 11.3px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">365 字节开环转笔的仿真韧性与“摩擦力悬崖”：独立压力测试与口径拆解</div>
+      <div class="subtitle">176 字符编码 8 手势×22 关节，仅首帧读取 6 个数字选相位，随后 60 秒完全“闭眼盲转”</div>
+    </div>
+    <div class="controls" id="scope-controls">
+      <button class="btn active" data-scope="stress">CellCog 压力测试</button>
+      <button class="btn" data-scope="author">作者 1,024 次评测</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title" id="left-title"></div>
+      <div class="panel-sub" id="left-sub"></div>
+      <div id="bars"></div>
+      <div class="cliff-alert">
+        <b>悬崖效应根源：</b>周期性手势在中等形变下靠几何吸引盆自稳，但因运行期 <b>0 闭环视觉/触觉反馈</b>，一旦现实出现硅胶打滑（摩擦 −40%）、电机滞后或磕碰，程序无法感知失稳也无从补救。
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">关键口径校准：为何 89.2% vs. 6.9% 不是同题竞赛？</div>
+      <div class="panel-sub">剥离舆论噪音后，宇树 SuperMimic 与 365 B 脚本解决的是两道不同考题</div>
+
+      <div class="cal-box">
+        <div class="cal-title">
+          <span>宇树 SuperMimic（原生考题）</span>
+          <span class="mono" style="color:var(--blue)">93.4% / 86.3%</span>
+        </div>
+        <div class="cal-text">训练目标是“笔已握在手中时模仿 10 段高动态人类参考动作”；常规仿真成功率 <b>93.4%</b>，叠加外力冲击/关节冻结/扰动仍达 <b>86.3%</b>，从未受训“接住空中落笔”。</div>
+      </div>
+
+      <div class="cal-box">
+        <div class="cal-title">
+          <span>物理仿真底座归属</span>
+          <span class="mono" style="color:var(--amber)">宇树真机标定</span>
+        </div>
+        <div class="cal-text">365 B 脚本所跑的 <code>unitree/scene.npz</code> 直接继承自宇树对物理 Dex5-S 逐关节完成的 Stribeck 摩擦与限位系统辨识。</div>
+      </div>
+
+      <div class="cal-box">
+        <div class="cal-title">
+          <span>真机与 Real-to-Sim 鸿沟</span>
+          <span class="mono" style="color:var(--red)">尚未过真机</span>
+        </div>
+        <div class="cal-text">宇树真机侧配套 50 Hz RealSense D435 + SAM 3 + FoundationPose 闭环视觉（仓库尚处仿真 Beta）；365 B 策略未在物理灵巧手上验证抗扰稳定性。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    数据来源：CellCog 独立压力测试（128 次随机落笔）、翁家翌 <code>beating-neural-nets</code> 开源仓库（1,024 次随机落笔）及 <code>unitreerobotics/unitree_dex5s_pen_spin</code> 官方文档（2026-12）。
+  </div>
+</div>
+
+<script>
+const SCOPES = {
+  stress: {
+    title: 'CellCog 独立压力测试（128 次随机落笔成功率）',
+    sub: '验证 365b.py 在笔杆几何、重量与摩擦系数偏移时的开环吸引盆边界',
+    rows: [
+      { name: '基准仿真条件（标称摩擦/尺寸）', pct: 89.0, label: '89% (114/128)', color: 'var(--accent)', note: '与作者 1,024 次评测的 89.2% 高度一致' },
+      { name: '笔杆加粗 +10%（16mm → 17.6mm）', pct: 85.0, label: '85% (~109/128)', color: 'var(--blue)', note: '不改代码仍保持高通过率，体现周期步态几何宽容度' },
+      { name: '笔杆增重 +50%（35g → 52.5g）', pct: 86.0, label: '84%–89%', color: 'var(--blue)', note: '中等惯量偏移仍落在吸引盆内' },
+      { name: '表面摩擦下降 −30%', pct: 84.0, label: '84%', color: 'var(--amber)', note: '接近开环步态临界边缘，但尚能维持周期稳定' },
+      { name: '表面摩擦下降 −40%（触发悬崖）', pct: 50.0, label: '50% (64/128)', color: 'var(--red)', note: '成功率瞬间暴跌 39 个百分点——开环盲转彻底失效' }
+    ]
+  },
+  author: {
+    title: '翁家翌官方评测（1,024 次随机落笔，60 秒 ≥10 净圈）',
+    sub: '展示极速“离线轨迹重编译”能力：仅用 1.3 秒适配加粗笔杆',
+    rows: [
+      { name: '365b.py · 标称细笔（16mm, 35g）', pct: 89.2, label: '89.2% (913/1,024)', color: 'var(--accent)', note: '50 Hz 控制、每 120 ms 机械切手势，纯 CPU 零神经推理' },
+      { name: '365b.py · 零修改直跑粗笔（+10% 直径）', pct: 84.9, label: '84.9% (869/1,024)', color: 'var(--blue)', note: '未重新训练或修改代码，下降 4.3 个百分点' },
+      { name: '365b-thick.py · 1.3 秒轨迹适配粗笔', pct: 90.1, label: '90.1% (923/1,024)', color: 'var(--accent)', note: '输入细笔 8 秒仿真轨迹、对粗笔零试错练习，1.3 秒推算出新握法' },
+      { name: '宇树 SuperMimic · 跨考题测落笔接住', pct: 6.9, label: '6.9%（非原训练任务）', color: 'var(--slate)', note: '非同题对比：SuperMimic 原考题为手持模仿（常规 93.4% / 干扰 86.3%）' }
+    ]
+  }
+};
+
+function render(key) {
+  const s = SCOPES[key];
+  document.getElementById('left-title').textContent = s.title;
+  document.getElementById('left-sub').textContent = s.sub;
+  document.getElementById('bars').innerHTML = s.rows.map(r => `
+    <div class="row">
+      <div class="row-head">
+        <span class="r-name">${r.name}</span>
+        <span class="r-val" style="color:${r.color}">${r.label}</span>
+      </div>
+      <div class="track"><div class="bar" style="width:${r.pct}%; background:${r.color}"></div></div>
+      <div class="r-note">${r.note}</div>
+    </div>
+  `).join('');
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('#scope-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#scope-controls .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.scope);
+  });
+});
+
+render('stress');
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  let lastHeight = 0;
+  let lastWidth = window.innerWidth;
+  let rafId = 0;
+
+  function measureContentHeight() {
+    const card = document.querySelector('.card');
+    if (card) {
+      const cs = window.getComputedStyle(document.body);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      return Math.ceil(card.getBoundingClientRect().height + padY + 2);
+    }
+    return Math.ceil(document.body.getBoundingClientRect().height + 2);
+  }
+
+  function applyHeight() {
+    rafId = 0;
+    try {
+      if (!window.frameElement) return;
+      document.documentElement.style.overflowY = 'hidden';
+      const next = measureContentHeight();
+      if (next > 100 && next !== lastHeight) {
+        lastHeight = next;
+        window.frameElement.style.height = next + 'px';
+      }
+    } catch (_) {}
+  }
+
+  function notifyHeight() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(applyHeight);
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      notifyHeight();
+    }
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const target = document.querySelector('.card') || document.body;
+    new ResizeObserver(notifyHeight).observe(target);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(notifyHeight);
+  }
+  window.__notifyHeight = notifyHeight;
+  notifyHeight();
+})();
+</script>
+
+</body>
+</html>

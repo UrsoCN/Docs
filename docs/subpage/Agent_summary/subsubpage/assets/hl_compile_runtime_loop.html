@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>从权重梯度下降到程序空间编译：启发式学习的双速闭环机制</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+}
+@media (max-width: 740px) {
+  .compare-grid { grid-template-columns: 1fr; }
+}
+.lane {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.lane-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.pill-nn { background: var(--purple-soft); color: var(--purple); }
+.pill-hl { background: var(--accent-soft); color: var(--accent); }
+.pill-rt { background: var(--blue-soft); color: var(--blue); }
+
+.stage-box {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.stage-box:hover, .stage-box.active {
+  border-color: var(--hl, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl, var(--accent)) 18%, transparent);
+}
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.stage-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.stage-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.stage-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.48;
+}
+.arrow-row {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 6px;
+}
+@media (max-width: 520px) {
+  .hs-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.hs-chip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 7px;
+  font-size: 11px;
+  color: var(--text);
+  line-height: 1.35;
+}
+.hs-chip b { color: var(--heading); display: block; font-size: 11px; }
+
+.dual-ops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+@media (max-width: 520px) {
+  .dual-ops { grid-template-columns: 1fr; }
+}
+.op-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 11.2px;
+  line-height: 1.45;
+}
+.op-box b { color: var(--heading); }
+
+.detail-bar {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 11px 14px;
+}
+.detail-title {
+  font-size: 12.8px;
+  font-weight: 650;
+  color: var(--heading);
+  margin-bottom: 3px;
+}
+.detail-text {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.58;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">从权重梯度下降到程序空间编译：启发式学习（HL）的双速闭环机制</div>
+      <div class="subtitle">点击任意环节对比“传统端到端神经网络训练”与“编译期前沿模型搜索 + 运行期零 Token 确定性代码缓存”的算力时空转移</div>
+    </div>
+    <div class="controls" id="mode-controls">
+      <button class="btn active" data-focus="all">完整对照</button>
+      <button class="btn" data-focus="compile">编译期搜索</button>
+      <button class="btn" data-focus="hs">HS 六构件</button>
+      <button class="btn" data-focus="runtime">运行期缓存</button>
+    </div>
+  </div>
+
+  <div class="compare-grid">
+    <!-- Left: Traditional Gradient Descent -->
+    <div class="lane">
+      <div class="lane-head">
+        <span class="lane-title">传统范式 · 连续权重梯度下降</span>
+        <span class="pill pill-nn">Backprop / RL</span>
+      </div>
+      <div class="stage-box" data-key="nn-train" style="--hl: var(--purple)">
+        <div class="stage-top">
+          <span class="stage-name">1. 标量损失 / 奖励驱动权重更新</span>
+          <span class="stage-tag">GPU Cluster</span>
+        </div>
+        <div class="stage-desc">依赖单一标量 Loss/Reward 与反向传播，在共享连续参数空间内并行调整数百万至千亿权重，全局信用分配效率极高。</div>
+      </div>
+      <div class="arrow-row">↓ 梯度覆盖共享参数（易触发灾难性遗忘）</div>
+      <div class="stage-box" data-key="nn-weights" style="--hl: var(--purple)">
+        <div class="stage-top">
+          <span class="stage-name">2. 黑盒权重张量（参数存储）</span>
+          <span class="stage-tag">数十 MB ~ 数百 GB</span>
+        </div>
+        <div class="stage-desc">知识隐式编码于连续流形中；局部报错难以定位，修复单一边界 Bug 常需重采数据、微调甚至重训。</div>
+      </div>
+      <div class="arrow-row">↓ 每次推理均需重走完整网络前向计算</div>
+      <div class="stage-box" data-key="nn-infer" style="--hl: var(--purple)">
+        <div class="stage-top">
+          <span class="stage-name">3. 运行期持续背负神经推理算力</span>
+          <span class="stage-tag">持续 GPU / Token 账单</span>
+        </div>
+        <div class="stage-desc">强于高维开放感知（像素分割、深度估计、自然语言），但在高频确定性控制或重复决策中边际算力高。</div>
+      </div>
+    </div>
+
+    <!-- Right: Heuristic Learning -->
+    <div class="lane">
+      <div class="lane-head">
+        <span class="lane-title">启发式学习（HL）· 离散程序空间编译</span>
+        <span class="pill pill-hl">Compile → Cache</span>
+      </div>
+      <div class="stage-box" data-key="hl-compile" style="--hl: var(--accent)">
+        <div class="stage-top">
+          <span class="stage-name">1. 编译期：前沿编码智能体驱动搜索</span>
+          <span class="stage-tag">GPT-6.3 / Coding Agent</span>
+        </div>
+        <div class="stage-desc">接收富结构反馈（单测报错、步级日志、失败视频回放、胜率/指标），直接改写程序代码与参数拟合逻辑。</div>
+        <div class="dual-ops">
+          <div class="op-box"><b>吸收反馈（Absorb）</b>：定位边缘失败并修补规则、特征或控制律。</div>
+          <div class="op-box"><b>压缩历史（Compress）</b>：定期重构折叠特判，严控<b>耦合复杂度</b>防大泥球。</div>
+        </div>
+      </div>
+      <div class="arrow-row">↓ 持久化演进为软件与实验基础设施（回归测试锁定旧能力）</div>
+      <div class="stage-box" data-key="hl-hs" style="--hl: var(--amber)">
+        <div class="stage-top">
+          <span class="stage-name">2. 启发式系统（HS）六大核心构件</span>
+          <span class="stage-tag">Git 版本化代码库</span>
+        </div>
+        <div class="hs-grid">
+          <div class="hs-chip"><b>策略本体</b>规则/MPC/C++</div>
+          <div class="hs-chip"><b>状态检测器</b>显式特征提取</div>
+          <div class="hs-chip"><b>结构化日志</b>trials.jsonl</div>
+          <div class="hs-chip"><b>回归测试集</b>固定种子/回放</div>
+          <div class="hs-chip"><b>显式记忆</b>失败归因/Diff</div>
+          <div class="hs-chip"><b>自动更新管线</b>编码代理闭环</div>
+        </div>
+      </div>
+      <div class="arrow-row">↓ 编译产出剥离大模型与神经网络的独立程序</div>
+      <div class="stage-box" data-key="hl-runtime" style="--hl: var(--blue)">
+        <div class="stage-top">
+          <span class="stage-name">3. 运行期：零 Token 确定性“条件反射缓存”</span>
+          <span class="stage-tag">0 Token · 纯 CPU / WASM</span>
+        </div>
+        <div class="stage-desc">以 365 B 控制脚本、237 行 Python 或 2,000 行 C++17 高速执行；高频复用下将前期编译期 LLM 算力摊薄至近零。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-bar" id="detail-bar">
+    <div class="detail-title" id="detail-title">核心机制：把“运行期神经算力”转移为“编译期程序搜索算力”</div>
+    <div class="detail-text" id="detail-text">
+      启发式学习并没有凭空消灭神经网络，而是把昂贵的神经推理限制在<b>编译期</b>（由前沿编码智能体读日志、写代码、跑测试、做重构），并将稳定、高频复用的能力“编译”为运行期 <b>0 Token、纯 CPU、可版本控制</b> 的确定性代码缓存——即翁家翌所称的“条件反射可能就是智能的 Cache”。
+    </div>
+  </div>
+
+  <div class="footnote">
+    机制提炼自翁家翌《Learning Beyond Gradients》（2026-05）与《Beating Neural Nets with Code》（2026-12）核心定义。注：编译期前沿大模型 Token 账单在原博客中未披露，工程落地须结合调用频次核算编译与运行总账。
+  </div>
+</div>
+
+<script>
+const INFO = {
+  all: ['核心机制：把“运行期神经算力”转移为“编译期程序搜索算力”', '启发式学习并没有凭空消灭神经网络，而是把昂贵的神经推理限制在<b>编译期</b>（由前沿编码智能体读日志、写代码、跑测试、做重构），并将稳定、高频复用的能力“编译”为运行期 <b>0 Token、纯 CPU、可版本控制</b> 的确定性代码缓存——即翁家翌所称的“条件反射可能就是智能的 Cache”。'],
+  compile: ['编译期搜索：吸收反馈 × 压缩历史的对偶循环', 'HL 用单元测试报错、轨迹日志与视频回放替代单一标量奖励，但离散搜索缺乏全局连续梯度指引。为防止反复打补丁退化成“大泥球”，必须周期性执行<b>压缩历史（重构抽象）</b>，将耦合复杂度压在编码智能体上下文可驾驭的红线以内。'],
+  hs: ['启发式系统（HS）：把“灾难性遗忘”转化为软件工程回归测试问题', '翁家翌反复强调 HS 不是单个 policy.py，而是包含策略代码、特征检测器、trials.jsonl 日志、固定种子回归回放、显式失败记忆与自动更新管线的完整工程仓库——旧能力靠自动化测试套件而非权重正则化来锁定不退化。'],
+  runtime: ['运行期缓存：高频复用才具备压倒性 ROI', '编译产物可小至 365 字节仿真控制脚本、237 行 ImageNet 推理代码（可转译浏览器 WASM）或 2,000 行单线程 C++17 围棋引擎。但若缺乏高频重复调用，编译期巨额搜索成本（参比 DGM 单次演化约 $22,000）将难以摊薄。'],
+  'nn-train': ['传统梯度训练：全局信用分配仍是高维拟合王者', '单步反向传播即可精确指引百万至千亿参数的协同更新；但在规则清晰、强验证器的算法/控制场景中，常需要数万轮并行仿真与高显存集群。'],
+  'nn-weights': ['黑盒权重张量：强泛化但难局部外科手术', '连续权重能平滑拟合高维感知流形（如街景分割与单目深度），却难以像代码 Diff 那样逐行审查、局部打补丁或秒级无损回滚。'],
+  'nn-infer': ['运行期神经推理：开放感知主场，高频确定性场景显笨重', '在非结构化视觉与自然语言中不可替代；但若每个固定流程都要调用重型大模型或 GPU 推理，会产生高昂延迟与持续账单。'],
+  'hl-compile': ['编译期编码智能体：依赖前沿神经网络作为“外部大脑”', '从 GPT-5.4 升级到 GPT-6.3 Astra 仅半年，蒙特祖玛的复仇成绩便暴涨近千倍，ImageNet 跃升至 66.0%——证明 HL 当前上限高度受制于驱动它的编码模型与验证底座。'],
+  'hl-hs': ['HS 六构件基础设施：评估器与日志决定搜索上限', 'Meta-Harness 与 HS 共同证实：向编码器完整开放原始轨迹、失败视频与严格隔离的回归测试，其进化效率远高于只反馈单一标量分数。'],
+  'hl-runtime': ['确定性执行缓存：注意跨平台数值脆性', '离线上线的确定性代码对底层库极度敏感——Seaquest 曾因 OpenCV 单像素 161.5 舍入差异（Linux 161 vs. macOS 162）暴差 45,270 分，必须锁定运行时版本与数值确定性。']
+};
+
+const boxes = document.querySelectorAll('.stage-box');
+const titleEl = document.getElementById('detail-title');
+const textEl = document.getElementById('detail-text');
+
+function setDetail(key) {
+  const item = INFO[key] || INFO.all;
+  titleEl.textContent = item[0];
+  textEl.innerHTML = item[1];
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('#mode-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mode-controls .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.focus;
+    boxes.forEach(b => b.classList.remove('active'));
+    if (f === 'compile') document.querySelector('[data-key="hl-compile"]').classList.add('active');
+    if (f === 'hs') document.querySelector('[data-key="hl-hs"]').classList.add('active');
+    if (f === 'runtime') document.querySelector('[data-key="hl-runtime"]').classList.add('active');
+    setDetail(f);
+  });
+});
+
+boxes.forEach(box => {
+  box.addEventListener('click', () => {
+    document.querySelectorAll('#mode-controls .btn').forEach(b => b.classList.remove('active'));
+    boxes.forEach(b => b.classList.toggle('active', b === box));
+    setDetail(box.dataset.key);
+  });
+});
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  let lastHeight = 0;
+  let lastWidth = window.innerWidth;
+  let rafId = 0;
+
+  function measureContentHeight() {
+    const card = document.querySelector('.card');
+    if (card) {
+      const cs = window.getComputedStyle(document.body);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      return Math.ceil(card.getBoundingClientRect().height + padY + 2);
+    }
+    return Math.ceil(document.body.getBoundingClientRect().height + 2);
+  }
+
+  function applyHeight() {
+    rafId = 0;
+    try {
+      if (!window.frameElement) return;
+      document.documentElement.style.overflowY = 'hidden';
+      const next = measureContentHeight();
+      if (next > 100 && next !== lastHeight) {
+        lastHeight = next;
+        window.frameElement.style.height = next + 'px';
+      }
+    } catch (_) {}
+  }
+
+  function notifyHeight() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(applyHeight);
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      notifyHeight();
+    }
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const target = document.querySelector('.card') || document.body;
+    new ResizeObserver(notifyHeight).observe(target);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(notifyHeight);
+  }
+  window.__notifyHeight = notifyHeight;
+  notifyHeight();
+})();
+</script>
+
+</body>
+</html>

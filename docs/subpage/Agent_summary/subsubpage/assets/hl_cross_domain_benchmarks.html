@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>纯代码跨领域实证基准全景：胜负版图与能力天花板</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+@media (max-width: 720px) {
+  .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.kpi-val {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.kpi-lbl {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.chart-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 15px;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.panel-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.bench-row {
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.bench-row:last-child { border-bottom: none; padding-bottom: 0; }
+.b-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.b-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.b-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+}
+.tag-win { background: var(--accent-soft); color: var(--accent); }
+.tag-lose { background: var(--red-soft); color: var(--red); }
+.tag-tie { background: var(--amber-soft); color: var(--amber); }
+.b-delta {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 650;
+}
+.bars-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bar-line {
+  display: grid;
+  grid-template-columns: 98px 1fr 78px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.bar-lbl { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track {
+  height: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.25s ease;
+}
+.bar-num {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--heading);
+  text-align: right;
+  white-space: nowrap;
+}
+.b-note {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.42;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">纯代码跨领域实证全景：在经典基准逼近 NN，但在稠密视觉与顶尖 RL 全面受限</div>
+      <div class="subtitle">切换下方领域标签，对照翁家翌 BNNC（GPT-6.3 Astra）纯代码方案与同口径神经网络 / 传统引擎基线的真实胜负边界</div>
+    </div>
+    <div class="controls" id="tab-controls">
+      <button class="btn active" data-tab="vision">视觉基准 (6)</button>
+      <button class="btn" data-tab="go">19 路围棋 (4)</button>
+      <button class="btn" data-tab="rl">Atari &amp; MuJoCo</button>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-val" style="color: var(--accent)">66.0% Top-1</div>
+      <div class="kpi-lbl">ImageNet-1K 237 行纯代码，超越 AlexNet (+9.5 pp)，落后 ResNet-18</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" style="color: var(--red)">0 胜 4 负</div>
+      <div class="kpi-lbl">走出 ImageNet 后的 4 项视觉检验（分割/深度差距最大）全败于 CNN</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" style="color: var(--blue)">75.0% vs. 12.5%</div>
+      <div class="kpi-lbl">19 路围棋大胜 Pachi 500，但对 1-visit 无搜索 KataGo 仅赢 12.5%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" style="color: var(--amber)">19胜 / 7胜</div>
+      <div class="kpi-lbl">Atari57 对 Agent57 19-1-37 落败；MuJoCo 11 项 7-1-3 小胜 Minari</div>
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <div class="panel-head">
+      <span class="panel-title" id="panel-title"></span>
+      <span class="panel-sub" id="panel-sub"></span>
+    </div>
+    <div id="bench-list"></div>
+  </div>
+
+  <div class="footnote">
+    数据来源：翁家翌《Beating Neural Nets with Code》（2026-12-24）及开源复现附录 REPRODUCE.zh.md（作者自测归档，尚未经同行评审）。注：NYU Depth V2 指标为逐图 RMSE（越低越好），其余指标均为越高越好。
+  </div>
+</div>
+
+<script>
+const TABS = {
+  vision: {
+    title: '视觉基准：整图分类超越 AlexNet / 追平早期 ResNet，但四项跨任务检验全败于 CNN',
+    sub: '除 NYU Depth V2（RMSE 越低越好）外均为百分比/mIoU（越高越好）',
+    items: [
+      {
+        name: 'ImageNet-1K Top-1（vs. AlexNet）',
+        verdict: 'win', verdictLabel: '胜 +9.5 pp', deltaColor: 'var(--accent)',
+        aLbl: 'HL (6.3, 237行)', aVal: 66.0, aStr: '66.0%', aPct: 66.0, aCol: 'var(--accent)',
+        bLbl: 'AlexNet (2012)', bVal: 56.5, bStr: '56.5%', bPct: 56.5, bCol: 'var(--slate)',
+        note: 'Fisher Vector + 岭回归 + Top-25 校准，权重 62.18 MiB（AlexNet 233 MiB）；但落后 ResNet-18（69.8%）且 H200 p95 延迟 20.77ms 略慢于 AlexNet。'
+      },
+      {
+        name: 'CIFAR-100 极简单文件 81.py（1,704 B）',
+        verdict: 'tie', verdictLabel: '平 WRN-28-10', deltaColor: 'var(--amber)',
+        aLbl: 'HL 81.py (1.7KB)', aVal: 81.15, aStr: '81.15%', aPct: 81.15, aCol: 'var(--blue)',
+        bLbl: 'WRN-28-10', bVal: 81.15, bStr: '81.15%', bPct: 81.15, bCol: 'var(--slate)',
+        note: '含训练+测试仅 1,704 字节追平 2016 年 Wide ResNet；但明显落后现代增强训练网络（WRN+AutoAug+SAM 87.2%）。零导入原生版 1.62 MB 达 72.07%（胜 ResNet-20 69.06%）。'
+      },
+      {
+        name: 'Fashion-MNIST 服饰分类',
+        verdict: 'lose', verdictLabel: '负 −1.16 pp', deltaColor: 'var(--red)',
+        aLbl: 'HL (Fisher+岭)', aVal: 93.61, aStr: '93.61%', aPct: 93.61, aCol: 'var(--amber)',
+        bLbl: '从零训练 CNN', bVal: 94.77, bStr: '94.77%', bPct: 94.77, bCol: 'var(--purple)',
+        note: '低复杂度纹理分类尚可贴近 CNN，但仍小幅落败。'
+      },
+      {
+        name: 'Omniglot 20 选 1 单样本分类',
+        verdict: 'lose', verdictLabel: '负 −3.25 pp', deltaColor: 'var(--red)',
+        aLbl: 'HL (Fisher+岭)', aVal: 90.00, aStr: '90.00%', aPct: 90.00, aCol: 'var(--amber)',
+        bLbl: '从零训练 CNN', bVal: 93.25, bStr: '93.25%', bPct: 93.25, bCol: 'var(--purple)',
+        note: '少样本结构泛化弱于层次卷积特征。'
+      },
+      {
+        name: 'CamVid 未见视频街景像素分割（mIoU）',
+        verdict: 'lose', verdictLabel: '大负 −10.1 mIoU', deltaColor: 'var(--red)',
+        aLbl: 'HL (Seq05VD)', aVal: 45.1, aStr: '45.1 mIoU', aPct: 45.1, aCol: 'var(--red)',
+        bLbl: '从零训练 CNN', bVal: 55.2, bStr: '55.2 mIoU', bPct: 55.2, bCol: 'var(--purple)',
+        note: '在 171 帧未见视频上落后 10.1 mIoU，直接暴露非分层浅层统计在稠密空间语义上的硬天花板。'
+      },
+      {
+        name: 'NYU Depth V2 单目深度估计（RMSE ↓ 越低越好）',
+        verdict: 'lose', verdictLabel: '误差高 +16.9%', deltaColor: 'var(--red)',
+        aLbl: 'HL 预测误差', aVal: 0.83, aStr: '0.83 m ↓', aPct: 83.0, aCol: 'var(--red)',
+        bLbl: '从零训练 CNN', bVal: 0.71, bStr: '0.71 m ↓', bPct: 71.0, bCol: 'var(--purple)',
+        note: '654 张测试图逐图 RMSE（Eigen 裁剪）；三维几何与长程空间上下文难以靠局部字典捕获。'
+      }
+    ]
+  },
+  go: {
+    title: '19 路围棋（512 局留出赛）：编译为 C++17 程序远胜大模型裸下，但距神经引擎仍有代差',
+    sub: '自研 ~2,000 行 C++17（Zobrist + 8折对称特征 + IPF + 34.9 MiB 自弈表，单线程 200ms/步，综合 1,364 Elo）',
+    items: [
+      {
+        name: '对照组 · GPT-6.3 Astra 亲自裸下 vs. Pachi 500',
+        verdict: 'lose', verdictLabel: '仅 18.75%（耗时2天）', deltaColor: 'var(--red)',
+        aLbl: '6.3 裸下 (32盘)', aVal: 18.75, aStr: '18.75% (6/32)', aPct: 18.75, aCol: 'var(--red)',
+        bLbl: 'HL C++17 (512盘)', bVal: 75.0, bStr: '75.0% (384/512)', bPct: 75.0, bCol: 'var(--accent)',
+        note: '“编译智能”最直观的证据：同一模型从亲自下棋转为编写程序并迭代 300 轮 + 36,000 盘自弈后，对 Pachi 500 胜率跃升 4 倍且步速毫秒级。'
+      },
+      {
+        name: 'HL C++17 引擎 vs. GNU Go 10（~1,163 Elo）',
+        verdict: 'win', verdictLabel: '胜 54.5%', deltaColor: 'var(--accent)',
+        aLbl: 'HL C++17 胜率', aVal: 54.5, aStr: '54.5% (279/512)', aPct: 54.5, aCol: 'var(--accent)',
+        bLbl: '50% 均势线', bVal: 50.0, bStr: '50.0%', bPct: 50.0, bCol: 'var(--slate)',
+        note: '稳定击败经典纯符号/启发式开源围棋引擎 GNU Go 10。'
+      },
+      {
+        name: 'HL C++17 引擎 vs. Leela Zero #43（1,418 Elo）',
+        verdict: 'lose', verdictLabel: '负 32.8%', deltaColor: 'var(--amber)',
+        aLbl: 'HL C++17 胜率', aVal: 32.8, aStr: '32.8% (21/64)', aPct: 32.8, aCol: 'var(--amber)',
+        bLbl: '50% 均势线', bVal: 50.0, bStr: '50.0%', bPct: 50.0, bCol: 'var(--slate)',
+        note: '在 Leela Zero 0.17 #43 与 #57（10/64）标定赛中测得综合棋力约 1,364 Elo（6.2 版为 972 Elo）。'
+      },
+      {
+        name: 'HL C++17 引擎 vs. KataGo S65M（仅 1-visit 无搜索，~1,612 Elo）',
+        verdict: 'lose', verdictLabel: '大负 12.5%', deltaColor: 'var(--red)',
+        aLbl: 'HL C++17 胜率', aVal: 12.5, aStr: '12.5% (64/512)', aPct: 12.5, aCol: 'var(--red)',
+        bLbl: 'KataGo 1-visit', bVal: 87.5, bStr: '87.5% (448/512)', bPct: 87.5, bCol: 'var(--purple)',
+        note: '即便 KataGo 被剥夺树搜索仅用单次前向神经网络直觉落子，HL 仍大比分落败，距现代超人级神经围棋 AI 仍有显著代差。'
+      }
+    ]
+  },
+  rl: {
+    title: '强化学习控制基准：MuJoCo 小胜 Minari，Atari57 对 Agent57 19 胜 1 平 37 负且惧怕随机扰动',
+    sub: 'Atari 采用 EnvPool 1.4.0（31 NOOP 开局，关粘性动作）；MuJoCo v5 采用 256 配对初始状态',
+    items: [
+      {
+        name: 'Atari57 总战绩 · HL (6.3 Astra) vs. Agent57 均值',
+        verdict: 'lose', verdictLabel: '19 胜 1 平 37 负', deltaColor: 'var(--red)',
+        aLbl: 'HL 胜出游戏数', aVal: 19, aStr: '19 / 57 (33.3%)', aPct: 33.3, aCol: 'var(--accent)',
+        bLbl: 'Agent57 胜出数', bVal: 37, bStr: '37 / 57 (64.9%)', bPct: 64.9, bCol: 'var(--purple)',
+        note: '《蒙特祖玛的复仇》达 389,348（RGB 版 413,929，为 Agent57 9,352 的 41.6×），但《Beam Rider》《Q*bert》《Seaquest》等高频反应游戏大幅落败；开启 25% 粘性动作后蒙特祖玛暴跌 95.9% 至 15,973。'
+      },
+      {
+        name: 'Atari57 半年跃迁 · 6.3 Astra 均分 vs. 5 月 GPT-5.4 最佳单次',
+        verdict: 'win', verdictLabel: '53 胜 2 平 2 负', deltaColor: 'var(--accent)',
+        aLbl: '6.3 新版胜出', aVal: 53, aStr: '53 / 57 (93.0%)', aPct: 93.0, aCol: 'var(--accent)',
+        bLbl: '旧版最佳胜出', bVal: 2, bStr: '2 / 57 (3.5%)', bPct: 3.5, bCol: 'var(--slate)',
+        note: '印证“HL 上限随驱动编码智能体快速外扩”，但部分开发期参考过攻略/模拟器信息，且 Seaquest 出现单像素 161.5 跨平台舍入漂移（差 45,270 分）。'
+      },
+      {
+        name: 'MuJoCo v5 11 项控制总战绩 · HL vs. Minari (SAC/TQC)',
+        verdict: 'win', verdictLabel: '7 胜 1 平 3 负', deltaColor: 'var(--blue)',
+        aLbl: 'HL 胜出任务数', aVal: 7, aStr: '7 / 11 (63.6%)', aPct: 63.6, aCol: 'var(--blue)',
+        bLbl: 'NN 基线胜出数', bVal: 3, bStr: '3 / 11 (27.3%)', bPct: 27.3, bCol: 'var(--purple)',
+        note: 'Swimmer (+19.9%)、Ant (+12.8%)、Walker2d (+6.5%) 领先；HalfCheetah (−16.5%)、Hopper (−7.6%)、Humanoid (−6.3%) 负于 SAC/TQC。注：开发调优期实际动用了策略梯度微调参数。'
+      }
+    ]
+  }
+};
+
+function render(tabKey) {
+  const cfg = TABS[tabKey];
+  document.getElementById('panel-title').textContent = cfg.title;
+  document.getElementById('panel-sub').textContent = cfg.sub;
+  document.getElementById('bench-list').innerHTML = cfg.items.map(d => {
+    const tagCls = d.verdict === 'win' ? 'tag-win' : d.verdict === 'lose' ? 'tag-lose' : 'tag-tie';
+    return `
+      <div class="bench-row">
+        <div class="b-top">
+          <div><span class="b-name">${d.name}</span><span class="b-tag ${tagCls}">${d.verdictLabel}</span></div>
+          <span class="b-delta" style="color:${d.deltaColor}">${d.aStr} vs. ${d.bStr}</span>
+        </div>
+        <div class="bars-stack">
+          <div class="bar-line">
+            <span class="bar-lbl">${d.aLbl}</span>
+            <div class="track"><div class="fill" style="width:${Math.max(2, d.aPct)}%; background:${d.aCol}"></div></div>
+            <span class="bar-num">${d.aStr}</span>
+          </div>
+          <div class="bar-line">
+            <span class="bar-lbl">${d.bLbl}</span>
+            <div class="track"><div class="fill" style="width:${Math.max(2, d.bPct)}%; background:${d.bCol}"></div></div>
+            <span class="bar-num">${d.bStr}</span>
+          </div>
+        </div>
+        <div class="b-note">${d.note}</div>
+      </div>`;
+  }).join('');
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('#tab-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tab-controls .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.tab);
+  });
+});
+
+render('vision');
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  let lastHeight = 0;
+  let lastWidth = window.innerWidth;
+  let rafId = 0;
+
+  function measureContentHeight() {
+    const card = document.querySelector('.card');
+    if (card) {
+      const cs = window.getComputedStyle(document.body);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      return Math.ceil(card.getBoundingClientRect().height + padY + 2);
+    }
+    return Math.ceil(document.body.getBoundingClientRect().height + 2);
+  }
+
+  function applyHeight() {
+    rafId = 0;
+    try {
+      if (!window.frameElement) return;
+      document.documentElement.style.overflowY = 'hidden';
+      const next = measureContentHeight();
+      if (next > 100 && next !== lastHeight) {
+        lastHeight = next;
+        window.frameElement.style.height = next + 'px';
+      }
+    } catch (_) {}
+  }
+
+  function notifyHeight() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(applyHeight);
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      notifyHeight();
+    }
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const target = document.querySelector('.card') || document.body;
+    new ResizeObserver(notifyHeight).observe(target);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(notifyHeight);
+  }
+  window.__notifyHeight = notifyHeight;
+  notifyHeight();
+})();
+</script>
+
+</body>
+</html>

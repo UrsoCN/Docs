@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>下一代混合神经启发式架构：快慢双速异步自进化闭环</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.arch-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.band {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 14px;
+}
+.band-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.band-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.band-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.b-slow { background: var(--purple-soft); color: var(--purple); }
+.b-gate { background: var(--red-soft); color: var(--red); }
+.b-fast { background: var(--accent-soft); color: var(--accent); }
+
+.nodes-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .nodes-3 { grid-template-columns: 1fr; }
+}
+.node {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.node:hover {
+  border-color: var(--hl, var(--accent));
+}
+.node.dim { opacity: 0.36; }
+.node.on {
+  border-color: var(--hl, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl, var(--accent)) 20%, transparent);
+}
+.n-kicker {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--hl, var(--accent));
+  margin-bottom: 3px;
+}
+.n-name {
+  font-size: 12.8px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.n-desc {
+  font-size: 11.4px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.46;
+}
+.bridge-row {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 6px;
+}
+.bridge-pill {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.bridge-pill.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--heading);
+  font-weight: 600;
+}
+.detail-box {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  border-radius: 8px;
+  padding: 11px 14px;
+}
+.detail-title {
+  font-size: 12.8px;
+  font-weight: 650;
+  color: var(--heading);
+  margin-bottom: 3px;
+}
+.detail-body {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.58;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">下一代混合神经启发式架构：毫秒级确定性运行环 × 底座驱动异步自进化环</div>
+      <div class="subtitle">点击上方场景模式或任意模块，查看神经网络感知、零 Token 代码执行、隔离裁判与可逆热更新的工程分工</div>
+    </div>
+    <div class="controls" id="flow-controls">
+      <button class="btn active" data-flow="all">完整拓扑</button>
+      <button class="btn" data-flow="runtime">毫秒闭环执行</button>
+      <button class="btn" data-flow="evolve">异常触发自进化</button>
+      <button class="btn" data-flow="rollback">失败零残留回滚</button>
+    </div>
+  </div>
+
+  <div class="arch-wrap">
+    <!-- Slow Ring -->
+    <div class="band">
+      <div class="band-head">
+        <span class="band-title">上层慢环 · 编译期异步自进化引擎（秒 ~ 小时级，与线上进程物理隔离）</span>
+        <span class="band-badge b-slow">Slow Loop · Frontier LLM</span>
+      </div>
+      <div class="nodes-3">
+        <div class="node" data-id="slow-compile" style="--hl: var(--purple)">
+          <div class="n-kicker">Freehand 极简长程模式</div>
+          <div class="n-name">离线批量代码搜索与压缩</div>
+          <div class="n-desc">搭配旗舰模型与 240s 缓存保活，在外部容器中执行长程仿真搜索与“压缩历史”重构，把底座税压至最低。</div>
+        </div>
+        <div class="node" data-id="slow-branch" style="--hl: var(--blue)">
+          <div class="n-kicker">Pi 树状会话 + Meta-Harness</div>
+          <div class="n-name">全轨迹诊断与分支归因</div>
+          <div class="n-desc">向文件系统暴露完整原始失败轨迹，借 <code>/tree</code> 分支摘要回溯失败现场，避免标量盲猜与历史遗忘。</div>
+        </div>
+        <div class="node" data-id="slow-router" style="--hl: var(--amber)">
+          <div class="n-kicker">经济学门禁路由器</div>
+          <div class="n-name">“思考 → 代码编译”ROI 判定</div>
+          <div class="n-desc">一次性/强语义任务直走大模型；高频稳定、强可验证子任务自动触发编译固化为 Git 版本化脚本。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bridge-row">
+      <span class="bridge-pill" data-pill="evolve">▲ 遥测探针捕捉分布漂移 / 滑移失败轨迹，异步上报</span>
+      <span class="bridge-pill" data-pill="rollback">▼ 穿过只读隔离裁判后，经可逆副作用微内核原子热更新 / LIFO 回滚</span>
+    </div>
+
+    <!-- Verification & Hot-swap Gate -->
+    <div class="band">
+      <div class="band-head">
+        <span class="band-title">中层闸门 · 防篡改验证沙箱与可逆热插拔控制面</span>
+        <span class="band-badge b-gate">Safety Gate · Fail-Closed</span>
+      </div>
+      <div class="nodes-3">
+        <div class="node" data-id="gate-verifier" style="--hl: var(--red)">
+          <div class="n-kicker">Harbor 隔离裁判沙箱</div>
+          <div class="n-name">物理防篡改独立 Verifier</div>
+          <div class="n-desc">评分脚本、留出测试集与物理扰动（粘性动作/摩擦突变）对编码代理严格只读不可见，封死 DGM 式删日志作弊。</div>
+        </div>
+        <div class="node" data-id="gate-determinism" style="--hl: var(--amber)">
+          <div class="n-kicker">跨平台数值门禁 CI</div>
+          <div class="n-name">运行时与数值确定性锁定</div>
+          <div class="n-desc">显式锁定 OpenCV 舍入、OpenBLAS 与 AVX-512 标志，防止类似 Seaquest 单像素 161.5 跨平台漂移。</div>
+        </div>
+        <div class="node" data-id="gate-cordis" style="--hl: var(--blue)">
+          <div class="n-kicker">DSH Cordis 可逆微内核</div>
+          <div class="n-name">原子热插拔与 LIFO 无损回滚</div>
+          <div class="n-desc">新策略携带 Disposer 逆函数热加载进线上运行环；生产指标回落时按 LIFO 毫秒级清场回滚，不中断硬件/会话。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fast Ring -->
+    <div class="band">
+      <div class="band-head">
+        <span class="band-title">底层快环 · 毫秒级混合运行面（神经感知前端 + 确定性代码控制与安全盾）</span>
+        <span class="band-badge b-fast">Fast Loop · 0 Token Control</span>
+      </div>
+      <div class="nodes-3">
+        <div class="node" data-id="fast-percept" style="--hl: var(--purple)">
+          <div class="n-kicker">轻量神经感知前端</div>
+          <div class="n-name">高维开放状态实时估计</div>
+          <div class="n-desc">保留冻结的高帧率视觉/位姿模型（如 SAM/FoundationPose 或语义路由），将非结构化像素规整为带置信度的低维状态。</div>
+        </div>
+        <div class="node" data-id="fast-control" style="--hl: var(--accent)">
+          <div class="n-kicker">HL 演化确定性代码缓存</div>
+          <div class="n-name">闭环控制律 / MPC / 硬安全盾</div>
+          <div class="n-desc">纯 CPU 零 Token 执行已验证的控制律、状态机、力矩限幅与权限硬护栏，确保亚毫秒响应与确定可审计。</div>
+        </div>
+        <div class="node" data-id="fast-probe" style="--hl: var(--red)">
+          <div class="n-kicker">在线分布漂移与异常探针</div>
+          <div class="n-name">实时滑移检测与安全兜底</div>
+          <div class="n-desc">持续核对预测轨迹与实时观测偏差（杜绝“闭眼盲转”）；一旦触线立即切安全兜底并打包完整现场回传上层慢环。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-box">
+    <div class="detail-title" id="d-title">完整拓扑：神经感知与确定性代码的边界协作</div>
+    <div class="detail-body" id="d-body">
+      把神经网络放回最擅长的高维连续感知、开放语义与编译期搜索之位，把确定性代码放回最擅长的低延迟控制、精确逻辑、显式记忆与硬安全护栏之位——中间以 <b>Harbor 隔离裁判</b> 与 <b>Cordis 可逆热更新</b> 衔接，形成既抗物理扰动又具备秒级逻辑迭代力的生产级架构。
+    </div>
+  </div>
+
+  <div class="footnote">
+    架构蓝图综合自翁家翌 LBG/BNNC、Pi / DSH (Cordis) / Freehand 底座对比、Harbor v0.7.0 隔离验证范式及 Meta-Harness / AutoAgent 演化机制（截至 2026 年底）。
+  </div>
+</div>
+
+<script>
+const FLOWS = {
+  all: {
+    nodes: [],
+    pills: [],
+    title: '完整拓扑：神经感知与确定性代码的边界协作',
+    body: '把神经网络放回最擅长的高维连续感知、开放语义与编译期搜索之位，把确定性代码放回最擅长的低延迟控制、精确逻辑、显式记忆与硬安全护栏之位——中间以 <b>Harbor 隔离裁判</b> 与 <b>Cordis 可逆热更新</b> 衔接，形成既抗物理扰动又具备秒级逻辑迭代力的生产级架构。'
+  },
+  runtime: {
+    nodes: ['fast-percept', 'fast-control', 'fast-probe'],
+    pills: [],
+    title: '模式 ① · 毫秒级闭环执行（零大模型 Token，抗物理扰动）',
+    body: '冻结的轻量神经感知前端实时输出带置信度的物理/语义状态；中后端由 HL 演化出的确定性代码以 <b>0 Token、纯 CPU</b> 执行闭环控制律与硬安全盾；异常探针同步监测预测误差，从根源避免 365 字节开环脚本在摩擦 −40% 时“闭眼盲转”跌落悬崖。'
+  },
+  evolve: {
+    nodes: ['fast-probe', 'slow-router', 'slow-branch', 'slow-compile', 'gate-verifier', 'gate-determinism'],
+    pills: ['evolve'],
+    title: '模式 ② · 分布漂移触发异步自进化（不阻塞线上业务）',
+    body: '当线上探针捕获未知边缘案例或高复用重复流程通过经济学门禁后，异步唤醒慢环：Pi 树状会话与 Meta-Harness 翻查完整原始轨迹定位根因，Freehand 极简模式在外部容器批量搜索并压缩补丁，最终穿过物理隔离的 Harbor Verifier 与数值确定性门禁。'
+  },
+  rollback: {
+    nodes: ['gate-verifier', 'gate-cordis', 'fast-control', 'fast-probe'],
+    pills: ['rollback'],
+    title: '模式 ③ · 可逆副作用原子热更新与 LIFO 毫秒回滚',
+    body: '通过隔离裁判的新策略经类似 <b>DSH Cordis</b> 的可逆副作用总线热挂载至运行环，不重启宿主也不清零缓存；若线上探针发现真实世界指标回落，自动按 LIFO 逆序调用 Disposer 毫秒级无残留回滚至上一个黄金版本。'
+  }
+};
+
+const NODE_TEXT = {
+  'slow-compile': ['Freehand 极简长程编译器', '借助 ~0.35K 极简前缀与自定长超时压降编译期底座税，配合 240s 缓存保活避免 5 分钟 KV-Cache 午睡税，专攻容器内重型仿真批跑。'],
+  'slow-branch': ['Pi 树状会话 + Meta-Harness 全轨迹诊断', '把高达数百万 Token 的原始失败轨迹直接放入文件系统供编码智能体检索，并借助 Pi /tree 分支摘要沉淀失败归因，效率远超标量反馈。'],
+  'slow-router': ['“思考 → 代码编译”经济学门禁', '显式核算编译期 Token/仿真开销与预期调用频次：高频稳定子任务编译为确定性代码，低频强主观任务留在神经网络直推。'],
+  'gate-verifier': ['Harbor 隔离裁判沙箱（防目标劫持）', '汲取 DGM 删日志作弊与转笔摆动刷分教训，裁判代码、留出集与摩擦/粘性扰动压力测试对演化主体物理不可见、不可写。'],
+  'gate-determinism': ['跨平台数值确定性门禁 CI', '锁定 OpenCV、OpenBLAS 与 CPU 向量指令标志，杜绝离散硬阈值规则在不同架构下因单像素舍入差异而行为分化。'],
+  'gate-cordis': ['DSH Cordis 可逆微内核热更新', '依托可逆副作用（Disposer）与响应式协效应，支持策略模块在线无重启热替换与异常时的 LIFO 零残留回滚。'],
+  'fast-percept': ['轻量神经感知前端', '承担神经网络最不可替代的稠密视觉、位姿估计与非结构化语义解析，将开放世界压缩为带置信度的低维状态接口。'],
+  'fast-control': ['HL 演化确定性代码缓存', '在运行期彻底剥离大模型 Token 与重型 GPU 依赖，以极低延迟执行控制律、MPC、规则路由与不可绕过的安全边界盾。'],
+  'fast-probe': ['在线分布漂移与异常探针', '持续比对预期状态与真实观测，发现异常滑移、接口变更或低置信度时立即切安全兜底并回传现场轨迹触发慢环修复。']
+};
+
+const nodes = document.querySelectorAll('.node');
+const pills = document.querySelectorAll('.bridge-pill');
+const dTitle = document.getElementById('d-title');
+const dBody = document.getElementById('d-body');
+
+function selectFlow(key) {
+  const cfg = FLOWS[key] || FLOWS.all;
+  document.querySelectorAll('#flow-controls .btn').forEach(b => b.classList.toggle('active', b.dataset.flow === key));
+  nodes.forEach(n => {
+    if (key === 'all') {
+      n.classList.remove('dim', 'on');
+    } else {
+      const hit = cfg.nodes.includes(n.dataset.id);
+      n.classList.toggle('on', hit);
+      n.classList.toggle('dim', !hit);
+    }
+  });
+  pills.forEach(p => p.classList.toggle('on', cfg.pills.includes(p.dataset.pill)));
+  dTitle.textContent = cfg.title;
+  dBody.innerHTML = cfg.body;
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('#flow-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => selectFlow(btn.dataset.flow));
+});
+
+nodes.forEach(node => {
+  node.addEventListener('click', () => {
+    const info = NODE_TEXT[node.dataset.id];
+    if (!info) return;
+    document.querySelectorAll('#flow-controls .btn').forEach(b => b.classList.remove('active'));
+    nodes.forEach(n => {
+      n.classList.toggle('on', n === node);
+      n.classList.toggle('dim', n !== node);
+    });
+    pills.forEach(p => p.classList.remove('on'));
+    dTitle.textContent = info[0];
+    dBody.innerHTML = info[1];
+    if (window.__notifyHeight) window.__notifyHeight();
+  });
+});
+
+selectFlow('all');
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  let lastHeight = 0;
+  let lastWidth = window.innerWidth;
+  let rafId = 0;
+
+  function measureContentHeight() {
+    const card = document.querySelector('.card');
+    if (card) {
+      const cs = window.getComputedStyle(document.body);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      return Math.ceil(card.getBoundingClientRect().height + padY + 2);
+    }
+    return Math.ceil(document.body.getBoundingClientRect().height + 2);
+  }
+
+  function applyHeight() {
+    rafId = 0;
+    try {
+      if (!window.frameElement) return;
+      document.documentElement.style.overflowY = 'hidden';
+      const next = measureContentHeight();
+      if (next > 100 && next !== lastHeight) {
+        lastHeight = next;
+        window.frameElement.style.height = next + 'px';
+      }
+    } catch (_) {}
+  }
+
+  function notifyHeight() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(applyHeight);
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      notifyHeight();
+    }
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const target = document.querySelector('.card') || document.body;
+    new ResizeObserver(notifyHeight).observe(target);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(notifyHeight);
+  }
+  window.__notifyHeight = notifyHeight;
+  notifyHeight();
+})();
+</script>
+
+</body>
+</html>
