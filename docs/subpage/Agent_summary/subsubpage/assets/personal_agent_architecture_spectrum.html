@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>底层 Harness 与四大个人助理及 Bot 阵营架构谱系</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.layer {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.layer-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.layer-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.layer-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+.nodes-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.nodes-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 780px) {
+  .nodes-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .nodes-grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .nodes-grid-4 { grid-template-columns: 1fr; }
+}
+.node {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 11px;
+  transition: all 0.18s ease;
+  cursor: pointer;
+  position: relative;
+}
+.node:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.node.dimmed {
+  opacity: 0.34;
+}
+.node.highlighted {
+  border-color: var(--hl-color, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl-color, var(--accent)) 22%, transparent);
+}
+.node-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-bottom: 5px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.badge-cloud { background: var(--red-soft); color: var(--red); }
+.badge-gateway { background: var(--accent-soft); color: var(--accent); }
+.badge-dsh { background: var(--blue-soft); color: var(--blue); }
+.badge-im { background: var(--amber-soft); color: var(--amber); }
+.badge-engine { background: var(--purple-soft); color: var(--purple); }
+
+.node-name {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.35;
+}
+.node-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.node-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.chip {
+  font-size: 10.5px;
+  font-family: var(--mono);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.flow-strip {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 2px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.flow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--text);
+  transition: all 0.18s ease;
+}
+.flow-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--heading);
+  font-weight: 600;
+}
+.detail-box {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.detail-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+  margin-bottom: 4px;
+}
+.detail-body {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">底层 Harness 与四大个人助理 / Bot 阵营架构谱系</div>
+      <div class="subtitle">点击上方路径或任意节点，查看 2026 年底“执行引擎 → 网关控制面 → 上层 Bot 阵营”的三次跨层回旋与融合关系</div>
+    </div>
+    <div class="controls" id="path-controls">
+      <button class="btn active" data-path="all">全景视图</button>
+      <button class="btn" data-path="pi-openclaw">Pi → OpenClaw</button>
+      <button class="btn" data-path="koishi-dsh">Koishi ↔ Cordis → Tobs</button>
+      <button class="btn" data-path="dsh-astrbot">DSH ↔ AstrBot 桥接</button>
+      <button class="btn" data-path="cloud-wall">商业封闭边界</button>
+    </div>
+  </div>
+
+  <div class="layers">
+    <!-- Layer 3: Upper Camps -->
+    <div class="layer">
+      <div class="layer-label">
+        <span class="layer-title">L3 · 上层四大个人助理与 Bot 阵营</span>
+        <span class="layer-hint">按算力主权、唤醒机制、通道入口与信任边界分化</span>
+      </div>
+      <div class="nodes-grid-4">
+        <div class="node" data-id="camp-cloud" style="--hl-color: var(--red)">
+          <span class="node-badge badge-cloud">云端封闭闭环</span>
+          <div class="node-name">云端常驻个人助理</div>
+          <div class="node-desc">主打持续职责、云电脑与生活/办公交易履约，不开放第三方群聊接入</div>
+          <div class="node-tags">
+            <span class="chip">Meta Muse</span>
+            <span class="chip">OpenAI Dots</span>
+            <span class="chip">Grok Bot</span>
+            <span class="chip">Claude Duet</span>
+            <span class="chip">小元/小豆</span>
+          </div>
+        </div>
+        <div class="node" data-id="camp-gateway" style="--hl-color: var(--accent)">
+          <span class="node-badge badge-gateway">本地数据主权</span>
+          <div class="node-name">自托管全能网关</div>
+          <div class="node-desc">跨 20+ 通道、心跳主动巡检、本地 Markdown/认知记忆与多沙箱隔离</div>
+          <div class="node-tags">
+            <span class="chip">OpenClaw 2.0</span>
+            <span class="chip">Hermes Agent</span>
+            <span class="chip">nanobot</span>
+            <span class="chip">NanoClaw</span>
+            <span class="chip">IronClaw</span>
+          </div>
+        </div>
+        <div class="node" data-id="camp-dshbot" style="--hl-color: var(--blue)">
+          <span class="node-badge badge-dsh">Harness 原生延伸</span>
+          <div class="node-name">Harness 原生 Bot 团队</div>
+          <div class="node-desc">直接复用微内核 UI 与工具配额，演化出 Git 记忆、多角色协同与异步委派</div>
+          <div class="node-tags">
+            <span class="chip">Tobs (tob)</span>
+            <span class="chip">dsh-superagent</span>
+            <span class="chip">dsh-fish-soul</span>
+            <span class="chip">Pi Roam</span>
+          </div>
+        </div>
+        <div class="node" data-id="camp-im" style="--hl-color: var(--amber)">
+          <span class="node-badge badge-im">社群与拟人生态</span>
+          <div class="node-name">中文社区与群聊 Bot</div>
+          <div class="node-desc">专攻 QQ 群/微信/企微高噪声多人群聊、读空气插话、插件市场与合规路由</div>
+          <div class="node-tags">
+            <span class="chip">AstrBot</span>
+            <span class="chip">MaiBot 麦麦</span>
+            <span class="chip">LangBot</span>
+            <span class="chip">ChatLuna</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-strip">
+      <span class="flow-pill" data-pill="cloud-wall">▲ 封闭通道：WhatsApp / ChatGPT / Slack / 微信小程序</span>
+      <span class="flow-pill" data-pill="pi-openclaw">▲ 27 核心子适配器 + Lane Queue + 心跳/Dreaming</span>
+      <span class="flow-pill" data-pill="koishi-dsh">▲ Cordis UI Slots + Git Memory + Tobs Connect</span>
+      <span class="flow-pill" data-pill="dsh-astrbot">▲ OneBot v11 / Satori / 官方 iLink + 双侧桥接</span>
+    </div>
+
+    <!-- Layer 2: Gateway & Protocol Plane -->
+    <div class="layer">
+      <div class="layer-label">
+        <span class="layer-title">L2 · 网关控制面、沙箱隔离与 IM 协议层</span>
+        <span class="layer-hint">决定安全边界、多用户路由与平台合规存活</span>
+      </div>
+      <div class="nodes-grid-4">
+        <div class="node" data-id="gw-cloud" style="--hl-color: var(--red)">
+          <span class="node-badge badge-cloud">厂商托管隔离</span>
+          <div class="node-name">Cloud VM & 守卫代理</div>
+          <div class="node-desc">Muse Secure VM + Sentinel、Dots 代码级只读主动调研、微软 Entra ID + Purview DLP</div>
+        </div>
+        <div class="node" data-id="gw-openclaw" style="--hl-color: var(--accent)">
+          <span class="node-badge badge-gateway">控制平面网关</span>
+          <div class="node-name">OpenClaw / Hermes 网关</div>
+          <div class="node-desc">物理多代理路由、Active Memory、Windows MXC / Docker / Modal / Daytona 沙箱</div>
+        </div>
+        <div class="node" data-id="gw-cordis" style="--hl-color: var(--blue)">
+          <span class="node-badge badge-dsh">时空可组合总线</span>
+          <div class="node-name">Cordis 微内核 & 桥接层</div>
+          <div class="node-desc">可逆副作用热插拔；dsh-astrbot-ingress / 大肥鱼桥实现大脑与群聊面罩物理隔离</div>
+        </div>
+        <div class="node" data-id="gw-im" style="--hl-color: var(--amber)">
+          <span class="node-badge badge-im">2026 中文 IM 协议</span>
+          <div class="node-name">官方通道 vs. 协议端</div>
+          <div class="node-desc">QQ 官方 Bot / 微信 iLink（仅本人私聊、禁主动发起）vs. NapCat (OneBot v11) / Satori / 飞书</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 1: Underlying Harnesses -->
+    <div class="layer">
+      <div class="layer-label">
+        <span class="layer-title">L1 · 底层 Agent Harness 与核心引擎</span>
+        <span class="layer-hint">Pi / DSH / Freehand 与原生底层循环如何支撑上层 Bot 生态</span>
+      </div>
+      <div class="nodes-grid-3">
+        <div class="node" data-id="eng-pi" style="--hl-color: var(--accent)">
+          <span class="node-badge badge-engine">进程内嵌入底座</span>
+          <div class="node-name">Pi SDK（pi-ai / pi-agent-core）</div>
+          <div class="node-desc">4 工具微核 + 树状 JSONL；直接被 OpenClaw 嵌入内核，亦向上孵化 Pi Durable 与 Pi Roam</div>
+        </div>
+        <div class="node" data-id="eng-dsh" style="--hl-color: var(--blue)">
+          <span class="node-badge badge-engine">双向回旋微内核</span>
+          <div class="node-name">DeepSeek Harness（Cordis v4）</div>
+          <div class="node-desc">Cordis 脱胎于老牌 Bot 框架 Koishi（4,000+ 插件），反过来孵化 Tobs、SuperAgent 与 IM 桥接</div>
+        </div>
+        <div class="node" data-id="eng-other" style="--hl-color: var(--purple)">
+          <span class="node-badge badge-engine">专项/极简执行内核</span>
+          <div class="node-name">Freehand / 单体循环 / 商业模型栈</div>
+          <div class="node-desc">Freehand 极简 Unix 循环（多被移植为插件）；Hermes AIAgent 单体；Muse Spark / GPT-6 Astra 原生引擎</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-box" id="detail-box">
+    <div class="detail-title" id="detail-title">全景视图：为什么 Bot 生态比底层 Harness 更碎片化？</div>
+    <div class="detail-body" id="detail-body">
+      底层 Harness 聚焦单人高信任终端的任务通过率与 Token 成本；而上层 Bot 必须在“云端闭环 vs. 数据主权”“定时主动巡检 vs. 群聊读空气”“个人私域高权限 vs. 公共群聊防注入”之间做取舍。2026 年下半年最核心的结构趋势是双层合流：<b>Pi 嵌入 OpenClaw（并反哺微软 Scout/Autopilot）</b>、<b>Koishi 的 Cordis 支撑 DSH 并反哺 Tobs 与 ChatLuna</b>，以及极客社区用 <b>DSH + AstrBot 双向桥接</b>打通重型大脑与群聊触手。
+    </div>
+  </div>
+
+  <div class="footnote">
+    架构梳理综合自 Pi、DeepSeek Harness、OpenClaw 2.0、Hermes Agent、Meta Muse、OpenAI Dots、Grok Bot 1.0、Tobs 及 AstrBot/MaiBot 截至 2026 年 12 月的公开架构文档与社区实践。
+  </div>
+</div>
+
+<script>
+const PATHS = {
+  all: {
+    nodes: [],
+    pills: [],
+    title: '全景视图：为什么 Bot 生态比底层 Harness 更碎片化？',
+    body: '底层 Harness 聚焦单人高信任终端的任务通过率与 Token 成本；而上层 Bot 必须在“云端闭环 vs. 数据主权”“定时主动巡检 vs. 群聊读空气”“个人私域高权限 vs. 公共群聊防注入”之间做取舍。2026 年下半年最核心的结构趋势是双层合流：<b>Pi 嵌入 OpenClaw（并反哺微软 Scout/Autopilot）</b>、<b>Koishi 的 Cordis 支撑 DSH 并反哺 Tobs 与 ChatLuna</b>，以及极客社区用 <b>DSH + AstrBot 双向桥接</b>打通重型大脑与群聊触手。'
+  },
+  'pi-openclaw': {
+    nodes: ['eng-pi', 'gw-openclaw', 'camp-gateway', 'camp-dshbot'],
+    pills: ['pi-openclaw'],
+    title: '合流路径 ①：Pi → OpenClaw 2.0 → 微软 Scout / Pi Roam',
+    body: 'OpenClaw 并未重写 Agent 循环，而是进程内直接嵌入 <b>Pi SDK</b>（pi-ai、pi-agent-core、pi-coding-agent），在其外层构建监听 127.0.0.1:18789 的 Gateway 控制平面、27 个核心子适配器与 Lane Queue 串行队列，催生了 39.5 万 Star 现象级生态；微软 Scout/Autopilot 亦直接采用 OpenClaw 为底座并反哺 Windows MXC 沙箱；Earendil 本身则基于 Pi Durable / Chord 推出实验性多人工作台 <b>Pi Roam</b>。'
+  },
+  'koishi-dsh': {
+    nodes: ['eng-dsh', 'gw-cordis', 'camp-dshbot', 'camp-im'],
+    pills: ['koishi-dsh'],
+    title: '合流路径 ②：Koishi → Cordis 微内核 → DSH → Tobs & ChatLuna',
+    body: 'DSH 赖以成名的 <b>Cordis</b> 框架本身脱胎于运营四年的老牌聊天机器人框架 <b>Koishi</b>，经 4,000+ 机器人插件淬炼出可逆副作用与响应式依赖。DSH 开源后，社区在数月内反向生长出定位开源 Grok Bot 平替的 <b>Tobs（Git 记忆 + 多 Bot 团队 + Tobs Connect）</b>与跨平台拟人框架 <b>dsh-fish-soul</b>；Koishi 的 AI 插件 ChatLuna 也同步升级至 Cordis 4 + Satori 架构。'
+  },
+  'dsh-astrbot': {
+    nodes: ['eng-dsh', 'gw-cordis', 'gw-im', 'camp-dshbot', 'camp-im'],
+    pills: ['dsh-astrbot'],
+    title: '合流路径 ③：DSH + Tobs（私人大脑）↔ AstrBot（群聊面罩）信任域隔离',
+    body: '针对“既想要 Muse/Tobs 级主动执行与本地工具，又想稳定接入 QQ 群”的刚需，社区已跑通 <b>astrbot_plugin_dsh + dsh-astrbot-ingress</b> 与 <b>dsh-astrbot-gateway（大肥鱼桥）</b>：群友闲聊留在低权限 AstrBot（经 NapCat 或官方通道接入），仅白名单主人指令才穿透至本地 DSH 执行重型工具，借物理边界拆解“致命三要素”注入风险。'
+  },
+  'cloud-wall': {
+    nodes: ['eng-other', 'gw-cloud', 'camp-cloud'],
+    pills: ['cloud-wall'],
+    title: '商业封闭边界：为什么 Meta Muse 与国内“小元/小豆”接不进你的 QQ 群？',
+    body: '云端商业个人助理（Muse、Dots、Grok Bot、Duet 及国内腾讯小元、豆包小豆、千问 Go）一方面用专属云电脑与守卫代理锁死高权限私密资产、防范公共群聊间接提示词注入；另一方面在商业基因上争夺下一代个人消费与交易分佣总入口（中金预测 2030 年中国 Personal Agent 交易佣金规模达 3,918 亿元），天然不会向第三方社区开放自由 Bot 协议。'
+  }
+};
+
+const NODE_INFO = {
+  'camp-cloud': ['云端常驻个人助理阵营', '以 Meta Muse、OpenAI Dots、Grok Bot 1.0、Claude Duet 及国内腾讯小元、豆包小豆、千问 Go 为代表。核心优势是零运维、专属云电脑、跨应用持续推进与交易/电话代办；核心约束是通道封闭、反爬合规限制与金融风控红线。'],
+  'camp-gateway': ['自托管全能网关阵营', '以 OpenClaw 2.0（39.5 万 Star）、Hermes Agent（27.8 万 Star）与轻量化分支 HKUDS/nanobot、NanoClaw、ZeroClaw、IronClaw 为代表。提供完全的数据主权与自定义监控深度，但必须主动治理“常驻税”与容器/WASM 安全隔离。'],
+  'camp-dshbot': ['Harness 原生 Bot 团队阵营', '直接在 DSH 或 Pi 底座上长出的常驻协作形态：Tobs（@botharness/tobs）带来纯 Git 仓库可审计记忆与手机远程审批，dsh-superagent 探索 Router+Worker 异步派单，Pi Roam 探索对话生成微应用的跨端工作台。'],
+  'camp-im': ['中文社区与群聊 Bot 阵营', '以 AstrBot（4.78 万 Star 全能瑞士军刀）、MaiBot 麦麦（HeartFlow 心流读空气 + A_memorix 记忆）、LangBot（Apache 2.0 工作流网关）与 Koishi+ChatLuna 为代表，深度适配中文社群高频多人群聊生态。'],
+  'gw-cloud': ['Cloud VM & 守卫代理控制面', '通过云端虚拟桌面与硬隔离机制控制风险：Muse 部署独立 Sentinel 守卫代理隐藏密码卡号；OpenAI Dots 在代码层强制主动调研只读；微软 Scout 为代理签发独立 Entra ID 并挂载 Purview DLP。'],
+  'gw-openclaw': ['OpenClaw / Hermes 本地控制平面', 'OpenClaw 通过 27 个核心子适配器与物理多代理路由统一 25+ 聊天通道；Hermes 提供 Local/Docker/SSH/Modal/Daytona/Singularity 等多环境沙箱及 Tirith + Smart Approval 六层命令防御。'],
+  'gw-cordis': ['Cordis 微内核 & 社区桥接层', '借助可逆副作用（LIFO Disposer）与响应式依赖实现热插拔；通过 dsh-astrbot-gateway 将 DSH 的重型执行力与 AstrBot 的群聊出口解耦，避免高权限大脑直接暴露于公共群聊。'],
+  'gw-im': ['2026 中文 IM 协议分水岭', '2026 年 3 月腾讯开放 QQ 官方 Bot 与微信官方 iLink（零封号，但微信仅限本人私聊且不能主动发起消息）；若要在 QQ 群实现全群读空气与自由插话，仍需用小号部署 NapCat/SnowLuma (OneBot v11)；飞书则是国内最稳健的合规群聊与定时推送通道。'],
+  'eng-pi': ['Pi SDK：微核工具箱', '4 个默认工具、约 1.2K tokens 极简前缀与树状 JSONL 会话，既是高性价比独立编码底座，也是 OpenClaw 2.0 的进程内执行引擎。'],
+  'eng-dsh': ['DeepSeek Harness（Cordis v4）', '取消“特权内核”，将模型、工具、沙箱、日志与 Web UI 全部插件化；内建跨平台 OS 文件沙箱并支持 Standard / PTC / Minimal / Creator 多预设切换。'],
+  'eng-other': ['Freehand / 专项与商业原生内核', 'Freehand 将极简 Unix 单 bash 推至极致并常被反向移植为 Pi/DSH 插件；Hermes 采用 Python 单体 AIAgent 强化认知自进化；商业大厂则使用深度耦合自家安全护栏的专有闭源引擎。']
+};
+
+const allNodes = document.querySelectorAll('.node');
+const allPills = document.querySelectorAll('.flow-pill');
+const detailTitle = document.getElementById('detail-title');
+const detailBody = document.getElementById('detail-body');
+
+function selectPath(key) {
+  const cfg = PATHS[key] || PATHS.all;
+  document.querySelectorAll('#path-controls .btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.path === key);
+  });
+  allNodes.forEach(n => {
+    if (key === 'all') {
+      n.classList.remove('dimmed', 'highlighted');
+    } else {
+      const hit = cfg.nodes.includes(n.dataset.id);
+      n.classList.toggle('highlighted', hit);
+      n.classList.toggle('dimmed', !hit);
+    }
+  });
+  allPills.forEach(p => {
+    p.classList.toggle('active', cfg.pills.includes(p.dataset.pill));
+  });
+  detailTitle.textContent = cfg.title;
+  detailBody.innerHTML = cfg.body;
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('#path-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => selectPath(btn.dataset.path));
+});
+
+allNodes.forEach(node => {
+  node.addEventListener('click', () => {
+    const id = node.dataset.id;
+    const info = NODE_INFO[id];
+    if (!info) return;
+    document.querySelectorAll('#path-controls .btn').forEach(b => b.classList.remove('active'));
+    allNodes.forEach(n => {
+      n.classList.toggle('highlighted', n === node);
+      n.classList.toggle('dimmed', n !== node);
+    });
+    allPills.forEach(p => p.classList.remove('active'));
+    detailTitle.textContent = info[0];
+    detailBody.innerHTML = info[1];
+    if (window.__notifyHeight) window.__notifyHeight();
+  });
+});
+
+selectPath('all');
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+
+</body>
+</html>

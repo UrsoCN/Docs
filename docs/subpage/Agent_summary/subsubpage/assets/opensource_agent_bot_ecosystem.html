@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2026 开源个人助理与 IM Bot 生态规模全景</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.list-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.eco-row {
+  display: grid;
+  grid-template-columns: 195px 1fr 78px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.eco-row:last-child { border-bottom: none; }
+@media (max-width: 680px) {
+  .eco-row { grid-template-columns: 1fr; gap: 4px; padding: 8px 0; }
+}
+.eco-meta {
+  min-width: 0;
+}
+.eco-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--heading);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.eco-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 1px;
+  line-height: 1.35;
+}
+.bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.track {
+  height: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.eco-star {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--heading);
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .eco-star { text-align: left; }
+}
+.cat-pill {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">2026 年开源个人助理与 IM Bot 生态规模全景</div>
+      <div class="subtitle">按 GitHub Star 规模分层展示四大开源细分阵营；跨度超 300 倍，默认启用对数刻度以便看清细分标杆</div>
+    </div>
+    <div class="controls" id="scale-controls">
+      <button class="btn active" data-scale="log">对数刻度</button>
+      <button class="btn" data-scale="linear">线性比例</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="controls" id="cat-controls">
+      <button class="btn active" data-cat="all">全部 (15)</button>
+      <button class="btn" data-cat="gateway">全能网关</button>
+      <button class="btn" data-cat="light">轻量 / 高安全</button>
+      <button class="btn" data-cat="im">中文 IM / 社群</button>
+      <button class="btn" data-cat="dsh">DSH 生态</button>
+    </div>
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:var(--accent)"></span>全能网关</span>
+      <span class="leg-item"><span class="dot" style="background:var(--purple)"></span>轻量/高安全</span>
+      <span class="leg-item"><span class="dot" style="background:var(--amber)"></span>中文 IM/社群</span>
+      <span class="leg-item"><span class="dot" style="background:var(--blue)"></span>DSH 生态</span>
+    </div>
+  </div>
+
+  <div class="list-wrap" id="eco-list"></div>
+
+  <div class="footnote">
+    注：带 <span class="mono">*</span> 号项目为 2026 年春季（3–5 月）公开快照，其余为 2026 年 11–12 月快照。Star 规模反映社区广度而非细分场景最优解——例如 MaiBot（7.3K）在 QQ 群拟人体验上独树一帜，Tobs（1.14K）则在 DSH 插件与 Git 记忆上极具辨识度。
+  </div>
+</div>
+
+<script>
+const PROJECTS = [
+  { name: 'OpenClaw 2.0', stars: 395.0, cat: 'gateway', lang: 'TS / Pi SDK', desc: '25+ 通道网关控制平面、Active Memory 与 Dreaming；543 CVE 安全警示录' },
+  { name: 'Hermes Agent', stars: 278.0, cat: 'gateway', lang: 'Python', desc: 'Nous Research 认知自进化闭环、Honcho 用户建模、6+ 种沙箱隔离与六层命令防御' },
+  { name: 'AAIF Goose', stars: 58.0, cat: 'light', lang: 'Rust / TS', desc: 'Block 捐赠给 Linux 基金会 AAIF 的本地 MCP / Recipes / Cron 生产力代理' },
+  { name: 'HKUDS/nanobot', stars: 50.5, cat: 'light', lang: 'Python (~4K行)', desc: '代码精简 99% 的极简个人助理，原生覆盖飞书/微信/钉钉等 15+ 平台与四分屏 WebUI' },
+  { name: 'AstrBot', stars: 47.8, cat: 'im', lang: 'Python · AGPL', desc: '中文多平台 IM Agent 瑞士军刀：3,000+ 插件、bwrap/Shipyard 沙箱、知识库与 SubAgent' },
+  { name: 'LangBot', stars: 28.1, cat: 'im', lang: 'Python · Apache 2.0', desc: '商用友好 IM 网关，无缝解耦企微/飞书/QQ/微信与 Dify/Coze/n8n/Langflow 工作流' },
+  { name: 'dsh-superagent-prototype', stars: 25.6, cat: 'dsh', lang: 'TS / DSH', desc: 'DeepSeek 官方研究原型：Router + Worker 异步委派与 Mandate 权限模型（非生产版）' },
+  { name: 'ZeroClaw*', stars: 25.2, cat: 'light', lang: 'Rust', desc: '3.4 MB 单二进制、<10ms 冷启动、<5 MB 常驻内存，适合 $10 级边缘硬件 24h 运行' },
+  { name: 'NanoClaw*', stars: 23.8, cat: 'light', lang: 'TS (~700行)', desc: '强制所有 Agent 运行于 Apple Containers / Docker 隔离容器内，无豁免开关' },
+  { name: 'PicoClaw*', stars: 23.2, cat: 'light', lang: 'Go', desc: 'Sipeed 面向 RISC-V / ARM 边缘设备的约 8 MB 轻量 Go 实现' },
+  { name: 'IronClaw*', stars: 8.5, cat: 'light', lang: 'Rust', desc: 'NEAR AI 开源，主打 WASM 能力级沙箱与机密计算 TEE，支持自然语言动态生成 WASM 工具' },
+  { name: 'NoneBot2', stars: 7.8, cat: 'im', lang: 'Python · MIT', desc: 'Python 异步机器人基石，2026 年借 AmritaCore / AmritaBot 等 MCP 插件迈向智能体化' },
+  { name: 'MaiBot (麦麦)', stars: 7.3, cat: 'im', lang: 'Python+TS · GPL', desc: 'QQ 群极致拟人“赛博网友”：HeartFlow 心流插话、A_memorix 图谱记忆、黑话挖掘与双向 MCP' },
+  { name: 'Koishi', stars: 6.4, cat: 'im', lang: 'TS · MIT', desc: 'DSH 内核 Cordis 的母体与 Satori 统一协议底座，4,000+ 插件；ChatLuna 升级为 IM Harness' },
+  { name: 'Tobs (@botharness/tobs)', stars: 1.14, cat: 'dsh', lang: 'TS / DSH · MIT', desc: '开源 Grok Bot 平替：纯 Git 仓库可回滚记忆、多 Bot 团队协作、Tobs Connect 手机遥控与 QQ/微信接入' }
+];
+
+const CAT_STYLE = {
+  gateway: { color: 'var(--accent)', bg: 'var(--accent-soft)', label: '全能网关' },
+  light:   { color: 'var(--purple)', bg: 'var(--purple-soft)', label: '轻量/安全' },
+  im:      { color: 'var(--amber)',  bg: 'var(--amber-soft)',  label: '中文 IM' },
+  dsh:     { color: 'var(--blue)',   bg: 'var(--blue-soft)',   label: 'DSH 生态' }
+};
+
+let activeCat = 'all';
+let activeScale = 'log';
+
+function calcWidth(stars, maxStars) {
+  if (activeScale === 'linear') {
+    return Math.max(1.8, (stars / maxStars) * 100);
+  }
+  // Log scale from 0.8K to maxStars
+  const minLog = Math.log10(0.8);
+  const maxLog = Math.log10(maxStars * 1.05);
+  return Math.max(4, ((Math.log10(stars) - minLog) / (maxLog - minLog)) * 100);
+}
+
+function formatStars(s) {
+  return s >= 100 ? s.toFixed(0) + 'K' : (s >= 10 ? s.toFixed(1) + 'K' : s.toFixed(2).replace(/0$/, '') + 'K');
+}
+
+function render() {
+  const filtered = activeCat === 'all' ? PROJECTS : PROJECTS.filter(p => p.cat === activeCat);
+  const maxStars = Math.max(...filtered.map(p => p.stars));
+
+  document.getElementById('eco-list').innerHTML = filtered.map(p => {
+    const st = CAT_STYLE[p.cat];
+    const pct = calcWidth(p.stars, maxStars);
+    return `
+      <div class="eco-row">
+        <div class="eco-meta">
+          <div class="eco-name">
+            <span>${p.name}</span>
+            <span class="cat-pill" style="background:${st.bg};color:${st.color}">${p.lang}</span>
+          </div>
+          <div class="eco-sub">${p.desc}</div>
+        </div>
+        <div class="bar-wrap">
+          <div class="track" title="${p.name}: ~${formatStars(p.stars)} GitHub Stars">
+            <div class="bar" style="width:${pct}%; background:${st.color}"></div>
+          </div>
+        </div>
+        <div class="eco-star">★ ${formatStars(p.stars)}</div>
+      </div>`;
+  }).join('');
+
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('#cat-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#cat-controls .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCat = btn.dataset.cat;
+    render();
+  });
+});
+
+document.querySelectorAll('#scale-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#scale-controls .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeScale = btn.dataset.scale;
+    render();
+  });
+});
+
+render();
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+
+</body>
+</html>

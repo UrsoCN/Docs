@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>从底座税到常驻税：静态前缀膨胀与月度账单对比</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.section:last-of-type { margin-bottom: 0; }
+.sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.sec-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.sec-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.p-row {
+  margin-bottom: 10px;
+}
+.p-row:last-child { margin-bottom: 0; }
+.p-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.p-name {
+  font-weight: 650;
+  color: var(--heading);
+}
+.p-badge {
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  margin-left: 5px;
+}
+.p-val {
+  font-family: var(--mono);
+  font-weight: 650;
+  color: var(--heading);
+  white-space: nowrap;
+}
+.track {
+  height: 18px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex;
+}
+.seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+.p-note {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.cost-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .cost-grid { grid-template-columns: 1fr; }
+}
+.cost-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px 13px;
+}
+.cost-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.cost-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.cost-price {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cost-bar-track {
+  height: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.cost-bar {
+  height: 100%;
+  border-radius: 99px;
+}
+.cost-desc {
+  font-size: 11.2px;
+  color: var(--muted);
+  line-height: 1.48;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">从“底座税”到“常驻税”：静态前缀膨胀与月度账单分化</div>
+      <div class="subtitle">常驻个人助理因每轮注入人设、工作区与工具定义，单轮基础体积较底层极简 Harness 放大近 30 倍</div>
+    </div>
+    <div class="controls" id="view-controls">
+      <button class="btn active" data-view="both">全景对照</button>
+      <button class="btn" data-view="prefix">仅看静态前缀</button>
+      <button class="btn" data-view="bill">仅看月度账单</button>
+    </div>
+  </div>
+
+  <div class="section" id="sec-prefix">
+    <div class="sec-head">
+      <span class="sec-title">上层 · 单轮静态上下文前缀开销（千 Tokens）</span>
+      <span class="sec-sub">基准：Pi ~1.2K vs. 内嵌 Pi 的 OpenClaw 默认工作区 ~35.6K（约 29.7×）</span>
+    </div>
+    <div id="prefix-bars"></div>
+  </div>
+
+  <div class="section" id="sec-bill">
+    <div class="sec-head">
+      <span class="sec-title">下层 · 24×7 常驻运行月度成本情景估算（USD / 月）</span>
+      <span class="sec-sub">是否关闭后台隐性调用 &amp; 心跳周期是否对齐 Prompt Cache TTL 决定 10× 以上账单差距</span>
+    </div>
+    <div class="cost-grid" id="cost-grid"></div>
+  </div>
+
+  <div class="footnote">
+    数据来源：底层 Harness 前缀引自 Freehand 预印本审计（arXiv:2612.02442）；OpenClaw 与 Hermes Agent 前缀及月度运行账单引自开发者实测核算（sanjayshankar.me 与 Medium 调优案例，截至 2026 年底）。账单区间随调用频次与模型路由波动。
+  </div>
+</div>
+
+<script>
+const PREFIX_DATA = [
+  { name: 'Freehand', badge: '底层 Harness', tokens: 0.35, color: 'var(--accent)', note: '1× 基准 · 202 词描述提示 + 1 个 bash 工具' },
+  { name: 'Pi', badge: '底层 Harness', tokens: 1.20, color: 'var(--blue)', note: '3.4× · 4 个原生工具（OpenClaw 实际内嵌此内核）' },
+  { name: 'DSH (Standard)', badge: '底层 Harness', tokens: 6.50, color: 'var(--amber)', note: '18.6× · 默认挂载 34 个内置工具（可切至 PTC / Minimal）' },
+  { name: 'Hermes Agent', badge: '自托管常驻助理', tokens: 13.94, color: 'var(--purple)', note: '约 11.6× Pi · 固定占比 73%（8.76K 工具定义 + 5.18K 系统提示），几乎无后台隐性调用' },
+  { name: 'OpenClaw (默认工作区)', badge: '自托管常驻助理', tokens: 35.60, color: 'var(--red)', note: '约 29.7× Pi · 93.5% 为静态内容（SOUL/AGENTS/MEMORY 等），另默认每消息触发 4–5 次隐藏后台 API 调用' }
+];
+
+const BILL_SCENARIOS = [
+  {
+    name: 'OpenClaw · 未优化 24×7 重度部署',
+    price: '$200 – $1,500+/月',
+    pct: 96,
+    color: 'var(--red)',
+    desc: '开启默认 4–5 次后台调用 + 高频心跳撞穿 5 分钟 Prompt Cache TTL；极端未优化多代理失控案例曾报道高达 $3,600/月。'
+  },
+  {
+    name: '商用云端个人助理订阅参照',
+    price: '$20 – $30/月（顶配 $100–$200）',
+    pct: 28,
+    color: 'var(--blue)',
+    desc: 'OpenAI Dots (Plus $20)、Claude Duet (Pro $20)、Muse Power ($20，含免费档)、Grok Bot (Premium $30)；包月可控但通道封闭。'
+  },
+  {
+    name: 'Hermes Agent + DeepSeek V4',
+    price: '$6 – $15/月（含 $5 VPS）',
+    pct: 15,
+    color: 'var(--amber)',
+    desc: '凭借 ~13.9K 低固定前缀、极少隐性调用与 DeepSeek V4 90% 缓存命中折扣（或 Kimi K2.5 75% 折扣），常驻极具性价比。'
+  },
+  {
+    name: 'OpenClaw · 深度调优后',
+    price: '$2 – $15/月（降本 70%–90%）',
+    pct: 13,
+    color: 'var(--accent)',
+    desc: '关闭非必要后台调用（立省 60%–80%）+ 停用闲置技能（每技能约 200–500 tok/轮）+ 轮换心跳对齐缓存 TTL + 轻量模型路由。'
+  }
+];
+
+const MAX_TOK = 38;
+
+document.getElementById('prefix-bars').innerHTML = PREFIX_DATA.map(d => {
+  const pct = Math.max(2, (d.tokens / MAX_TOK) * 100);
+  return `
+    <div class="p-row">
+      <div class="p-top">
+        <span class="p-name">${d.name}<span class="p-badge">${d.badge}</span></span>
+        <span class="p-val">${d.tokens.toFixed(2)}K tokens</span>
+      </div>
+      <div class="track" title="${d.name}: ${d.tokens}K tokens">
+        <div class="seg" style="width:${pct}%; background:${d.color}"></div>
+      </div>
+      <div class="p-note">${d.note}</div>
+    </div>`;
+}).join('');
+
+document.getElementById('cost-grid').innerHTML = BILL_SCENARIOS.map(s => `
+  <div class="cost-card">
+    <div class="cost-head">
+      <span class="cost-name">${s.name}</span>
+      <span class="cost-price" style="color:${s.color}">${s.price}</span>
+    </div>
+    <div class="cost-bar-track">
+      <div class="cost-bar" style="width:${s.pct}%; background:${s.color}"></div>
+    </div>
+    <div class="cost-desc">${s.desc}</div>
+  </div>
+`).join('');
+
+document.querySelectorAll('#view-controls .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#view-controls .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const v = btn.dataset.view;
+    document.getElementById('sec-prefix').style.display = (v === 'both' || v === 'prefix') ? 'block' : 'none';
+    document.getElementById('sec-bill').style.display = (v === 'both' || v === 'bill') ? 'block' : 'none';
+    if (window.__notifyHeight) window.__notifyHeight();
+  });
+});
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+
+</body>
+</html>

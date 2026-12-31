@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>常驻自主 Agent 定时监控实测对比</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #fffdf7;
+  --surface: #f6f4ed;
+  --panel: #eeede5;
+  --text: #333d36;
+  --heading: #202e26;
+  --muted: #697268;
+  --line: #d9ddd1;
+  --accent: #32664f;
+  --accent-soft: #e3eadf;
+  --blue: #2f6b8a;
+  --blue-soft: #e2edf3;
+  --amber: #b8732a;
+  --amber-soft: #f5eadc;
+  --red: #b5453c;
+  --red-soft: #f6e3e1;
+  --purple: #6b4e8e;
+  --purple-soft: #ece6f4;
+  --slate: #6c7a72;
+  --tooltip-bg: #202e26;
+  --tooltip-fg: #f6f4ed;
+  --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c2521;
+  --surface: #171e1c;
+  --panel: #121a17;
+  --text: #cbd4ca;
+  --heading: #e6eadd;
+  --muted: #98aa9a;
+  --line: #344139;
+  --accent: #7ec497;
+  --accent-soft: #253c2e;
+  --blue: #78b7d9;
+  --blue-soft: #1d323d;
+  --amber: #e2a75c;
+  --amber-soft: #3a2d1d;
+  --red: #e07a72;
+  --red-soft: #3d2220;
+  --purple: #b89ad9;
+  --purple-soft: #2e243a;
+  --slate: #8fa195;
+  --tooltip-bg: #0f1614;
+  --tooltip-fg: #e6eadd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 2px;
+  -webkit-font-smoothing: antialiased;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px 16px;
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.title {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--heading);
+  line-height: 1.4;
+}
+.subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+}
+.btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { color: var(--heading); }
+.btn.active {
+  background: var(--bg);
+  color: var(--heading);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.footnote {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.mono { font-family: var(--mono); }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 720px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 15px;
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--heading);
+}
+.panel-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0 12px;
+}
+.row {
+  margin-bottom: 12px;
+}
+.row:last-child { margin-bottom: 0; }
+.row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+  gap: 8px;
+}
+.name {
+  font-weight: 650;
+  color: var(--heading);
+}
+.tag {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--panel);
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 5px;
+}
+.val {
+  font-family: var(--mono);
+  font-weight: 650;
+  color: var(--heading);
+  white-space: nowrap;
+}
+.track {
+  height: 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+}
+.bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.dual-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mini-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 54px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.mini-lbl { color: var(--muted); }
+.mini-track {
+  height: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mini-val {
+  font-family: var(--mono);
+  text-align: right;
+  color: var(--text);
+  font-weight: 600;
+}
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.callout-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 720px) {
+  .callout-strip { grid-template-columns: 1fr; }
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.kpi-num {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--heading);
+}
+.kpi-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="title">常驻自主 Agent 定时监控实测：覆盖率与执行耗时对比</div>
+      <div class="subtitle">AIMultiple（2026 年 12 月底）真实定时任务横评：06:00 UTC 竞品网站监控 + 10:00 UTC 事实核查（共 58 条新增外部变化）</div>
+    </div>
+    <div class="controls">
+      <button class="btn active" data-sort="recall">按检出率排序</button>
+      <button class="btn" data-sort="speed">按监控速度排序</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">新增信息检出率（满分 58 条）</div>
+      <div class="panel-sub">即使 2026 年底顶尖商业代理，漏检率仍达 33%–66%</div>
+      <div id="recall-chart"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">单次定时任务中位耗时（分钟，越短越快）</div>
+      <div class="panel-sub">拆分为“竞品网站监控”与“事实核查”两项任务（对数/上限截断条标示极端长耗时）</div>
+      <div id="latency-chart"></div>
+    </div>
+  </div>
+
+  <div class="callout-strip">
+    <div class="kpi">
+      <div class="kpi-num" style="color: var(--accent)">3 分钟 · 100%</div>
+      <div class="kpi-lbl"><b>OpenAI Dots</b> 定时任务完成率 100%、速度最快，可预读规则文档并如实标注无法抓取的页面</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-num" style="color: var(--blue)">67% (39/58)</div>
+      <div class="kpi-lbl"><b>Grok Bot</b> 拿下最高总检出率，但定时任务实际启动存在最高 15 分钟滞后</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-num" style="color: var(--amber)">独揽 8 条长尾</div>
+      <div class="kpi-lbl"><b>Hermes Agent</b> 虽耗时 162 分钟，却借子代理深挖图表提示框，抓出所有商业大厂全漏的信息</div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    数据来源：AIMultiple <em>Always-On Agents</em> 独立实测（2026-12）。注：<b>Meta Muse</b> 在该公开评测摘要中未披露同口径量化检出率，故未列入柱图；开源自托管代表 <b>Hermes Agent</b> 运行于自定义子代理抓取配置。
+  </div>
+</div>
+
+<script>
+const AGENTS = [
+  {
+    name: 'Grok Bot',
+    badge: '商业云端 · 团队',
+    found: 39,
+    total: 58,
+    recall: 67.2,
+    monMin: 22,
+    factMin: 17,
+    color: 'var(--blue)',
+    note: '检出率第一；定时触发存在最高 15 分钟启动滞后'
+  },
+  {
+    name: 'OpenAI Dots',
+    badge: '商业云端 · 个人',
+    found: 37,
+    total: 58,
+    recall: 63.8,
+    monMin: 3,
+    factMin: 5,
+    color: 'var(--accent)',
+    note: '综合最稳健：定时完成率 100%，能动态复查更新旧报告'
+  },
+  {
+    name: 'Hermes Agent',
+    badge: '开源自托管',
+    found: 28,
+    total: 58,
+    recall: 48.3,
+    monMin: 162,
+    factMin: 58,
+    color: 'var(--amber)',
+    note: '慢工出细活：独揽 8 条全部商业代理遗漏的长尾动态'
+  },
+  {
+    name: 'Claude Duet',
+    badge: '商业云端 · 办公',
+    found: 20,
+    total: 58,
+    recall: 34.5,
+    monMin: 11,
+    factMin: 14,
+    color: 'var(--slate)',
+    note: '抓取策略偏保守，强项集中在邮件、日程与财务单据'
+  }
+];
+
+function scaleMinutes(m) {
+  // Soft log-like scale so 3 min and 162 min remain visually comparable
+  return Math.max(6, (Math.log10(m + 2) / Math.log10(180)) * 100);
+}
+
+function render(mode) {
+  const sorted = [...AGENTS].sort((a, b) =>
+    mode === 'recall' ? b.recall - a.recall : a.monMin - b.monMin
+  );
+
+  document.getElementById('recall-chart').innerHTML = sorted.map(d => `
+    <div class="row">
+      <div class="row-head">
+        <span class="name">${d.name}<span class="tag">${d.badge}</span></span>
+        <span class="val">${Math.round(d.recall)}% <span style="color:var(--muted);font-weight:500">(${d.found}/${d.total})</span></span>
+      </div>
+      <div class="track" title="${d.name}: ${d.found}/${d.total} (${d.recall.toFixed(1)}%)">
+        <div class="bar" style="width:${d.recall}%; background:${d.color}"></div>
+      </div>
+      <div class="hint">${d.note}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('latency-chart').innerHTML = sorted.map(d => `
+    <div class="row">
+      <div class="row-head">
+        <span class="name">${d.name}</span>
+        <span class="val" style="font-size:11.5px;color:var(--muted)">合计中位 ${d.monMin + d.factMin} min</span>
+      </div>
+      <div class="dual-bars">
+        <div class="mini-row">
+          <span class="mini-lbl">竞品监控</span>
+          <div class="mini-track"><div class="bar" style="width:${scaleMinutes(d.monMin)}%; background:${d.color}"></div></div>
+          <span class="mini-val">${d.monMin} min</span>
+        </div>
+        <div class="mini-row">
+          <span class="mini-lbl">事实核查</span>
+          <div class="mini-track"><div class="bar" style="width:${scaleMinutes(d.factMin)}%; background:${d.color}; opacity:0.62"></div></div>
+          <span class="mini-val">${d.factMin} min</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  if (window.__notifyHeight) window.__notifyHeight();
+}
+
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.sort);
+  });
+});
+
+render('recall');
+</script>
+
+<script>
+(function syncThemeAndHeight() {
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(theme) {
+    if (theme === 'dark' || theme === 'light') {
+      root.dataset.theme = theme;
+    } else {
+      root.dataset.theme = media.matches ? 'dark' : 'light';
+    }
+  }
+
+  function readParentTheme() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const pt = window.parent.document.documentElement.dataset.theme;
+        if (pt) return pt;
+      }
+    } catch (_) {}
+    try {
+      const stored = localStorage.getItem('urso-inkspace-theme');
+      if (stored === 'dark' || stored === 'light') return stored;
+    } catch (_) {}
+    return null;
+  }
+
+  applyTheme(readParentTheme());
+
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.addEventListener('inkspace:themechange', (e) => {
+        applyTheme(e.detail && e.detail.dark ? 'dark' : 'light');
+      });
+    }
+  } catch (_) {}
+
+  media.addEventListener('change', () => {
+    if (!readParentTheme()) applyTheme(null);
+  });
+
+  function notifyHeight() {
+    try {
+      if (window.frameElement) {
+        const h = Math.ceil(document.documentElement.scrollHeight);
+        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('load', notifyHeight);
+  window.addEventListener('resize', notifyHeight);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifyHeight).observe(document.body);
+  }
+  window.__notifyHeight = notifyHeight;
+})();
+</script>
+
+</body>
+</html>

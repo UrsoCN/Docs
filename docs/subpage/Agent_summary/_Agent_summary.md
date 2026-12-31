@@ -23,6 +23,7 @@ tags:
 - [gguf_mix_inference — Fun-ASR-GGUF C++ 原生推理实现分析](./subsubpage/gguf_mix_inference_Fun-ASR-GGUF-C++原生实现分析.md)
 - [Loop Engineering: 从提示词工程到循环设计](./subsubpage/Loop-Engineering_从提示词工程到循环设计.md)
 - [OpenTera WebRTC 生态：音视频框架 + ROS 2 遥操作集成](./subsubpage/opentera-webrtc_机器人遥操作音视频流框架分析.md)
+- [从底层底座到常驻助手：2026 年个人助理与 Bot 类 AI Agent 全景深度解析](./subsubpage/Personal_Agent_与_Bot_生态全景深度解析.md)
 - [Pi、DeepSeek Harness 与 Freehand 深度对比：三大主流 Agent Harness 的架构哲学、实测表现与评测困局](./subsubpage/Pi_DSH_Freehand_Agent_Harness深度对比.md)
 - [Qwen3-ASR-GGUF 架构与 LLM-based ASR 技术探讨](./subsubpage/Qwen3-ASR-GGUF_架构与LLM-based-ASR技术探讨.md)
 - [reflect-hpp: C++14 静态反射与 JSON 序列化库](./subsubpage/reflect-hpp静态反射与JSON序列化.md)
