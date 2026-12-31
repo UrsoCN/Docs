@@ -11,6 +11,13 @@ const sidebarPath = path.join(docsRoot, '_sidebar.md');
 const markdownExtensions = new Set(['.md']);
 const ignoredDirs = new Set(['images']);
 
+// Topic subpaths (relative to docs/subpage/) rendered as monthly reverse-chronological
+// timelines in _<Topic>.md and ordered newest-first in docs/_sidebar.md.
+const timelineSubpaths = new Set([
+  'Agent_summary/subsubpage',
+  'AI/subsubpage/论文',
+]);
+
 const markerTagRegex = /<!--\s*AUTO-TOC:(START|END)(?:\s+([^>]*?))?\s*-->/g;
 const markerBlockRegex = /(<!--\s*AUTO-TOC:START(?:\s+([^>]*?))?\s*-->)[\s\S]*?<!--\s*AUTO-TOC:END\s*-->/g;
 
@@ -34,6 +41,11 @@ function normalizeRelDir(rawDir) {
   return cleaned || 'subsubpage';
 }
 
+function isTimelineDir(dirPath) {
+  const relToSubpage = toPosix(path.relative(subpageRoot, dirPath));
+  return timelineSubpaths.has(relToSubpage);
+}
+
 function readTitleFromMarkdown(filePath, fallback) {
   const raw = fs.readFileSync(filePath, 'utf8');
   const content = raw.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
@@ -43,6 +55,62 @@ function readTitleFromMarkdown(filePath, fallback) {
   }
 
   return fallback;
+}
+
+function readCreatedDateFromMarkdown(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!fmMatch) {
+    return null;
+  }
+
+  const createdMatch = fmMatch[1].match(/^\s*created\s*:\s*(.+?)\s*$/m);
+  if (!createdMatch) {
+    return null;
+  }
+
+  const rawValue = createdMatch[1].trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  const dateMatch = rawValue.match(
+    /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?/
+  );
+  if (!dateMatch) {
+    return null;
+  }
+
+  const year = dateMatch[1];
+  const month = dateMatch[2].padStart(2, '0');
+  const day = dateMatch[3].padStart(2, '0');
+  const hour = dateMatch[4] ? dateMatch[4].padStart(2, '0') : '00';
+  const minute = dateMatch[5] || '00';
+  const second = dateMatch[6] || '00';
+
+  return {
+    year,
+    month,
+    day,
+    monthKey: `${year}-${month}`,
+    dayLabel: `${month}.${day}`,
+    dateKey: `${year}-${month}-${day}`,
+    timeKey: dateMatch[4] ? `${hour}:${minute}:${second}` : '',
+  };
+}
+
+function compareByCreatedDesc(left, right) {
+  if (left.created && !right.created) {
+    return -1;
+  }
+  if (!left.created && right.created) {
+    return 1;
+  }
+  if (left.created && right.created) {
+    if (left.created.dateKey !== right.created.dateKey) {
+      return right.created.dateKey.localeCompare(left.created.dateKey);
+    }
+    if (left.created.timeKey !== right.created.timeKey) {
+      return right.created.timeKey.localeCompare(left.created.timeKey);
+    }
+  }
+  return naturalCompare(left.fileName, right.fileName);
 }
 
 function listDirectories(dirPath) {
@@ -81,11 +149,22 @@ function makeRelativeLink(fromDir, targetPath) {
   return `./${toPosix(path.relative(fromDir, targetPath))}`;
 }
 
-function orderMarkdownFiles(files, pinList) {
-  if (!pinList || pinList.length === 0) {
-    return files;
+function orderMarkdownFiles(dirPath, files, pinList, sortByCreated = false) {
+  let ordered = files;
+  if (sortByCreated) {
+    ordered = files
+      .map((fileName) => ({
+        fileName,
+        created: readCreatedDateFromMarkdown(path.join(dirPath, fileName)),
+      }))
+      .sort(compareByCreatedDesc)
+      .map((item) => item.fileName);
   }
-  const fileSet = new Set(files);
+
+  if (!pinList || pinList.length === 0) {
+    return ordered;
+  }
+  const fileSet = new Set(ordered);
   const pinned = [];
   const seen = new Set();
   for (const name of pinList) {
@@ -94,8 +173,106 @@ function orderMarkdownFiles(files, pinList) {
       seen.add(name);
     }
   }
-  const rest = files.filter((name) => !seen.has(name));
+  const rest = ordered.filter((name) => !seen.has(name));
   return [...pinned, ...rest];
+}
+
+function collectMarkdownEntries(dirPath, options = {}) {
+  if (!fs.existsSync(dirPath)) {
+    return [];
+  }
+
+  const {
+    recursive = true,
+    excludedDirs = new Set(),
+  } = options;
+
+  const entries = [];
+  for (const fileName of listMarkdownFiles(dirPath)) {
+    const filePath = path.join(dirPath, fileName);
+    entries.push({
+      fileName,
+      filePath,
+      label: readTitleFromMarkdown(filePath, path.basename(fileName, '.md')),
+      created: readCreatedDateFromMarkdown(filePath),
+    });
+  }
+
+  if (!recursive) {
+    return entries;
+  }
+
+  for (const directoryName of listDirectories(dirPath)) {
+    const nestedDirPath = path.join(dirPath, directoryName);
+    if (excludedDirs.has(path.resolve(nestedDirPath))) {
+      continue;
+    }
+    entries.push(...collectMarkdownEntries(nestedDirPath, { recursive: true, excludedDirs }));
+  }
+
+  return entries;
+}
+
+function detectPrecedingHeadingLevel(textBefore) {
+  const withoutFrontmatter = textBefore.replace(/^---\r?\n[\s\S]*?(?:\r?\n---(?:\r?\n|$)|$)/, '');
+  let inFence = false;
+  let lastLevel = 1;
+  for (const line of withoutFrontmatter.split(/\r?\n/)) {
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) {
+      continue;
+    }
+    const match = line.match(/^(#{1,6})\s+\S/);
+    if (match) {
+      lastLevel = match[1].length;
+    }
+  }
+  return lastLevel;
+}
+
+function buildMonthlyTimeline(dirPath, linkBaseDir, options = {}) {
+  const {
+    recursive = true,
+    excludedDirs = new Set(),
+    headingLevel = 3,
+  } = options;
+
+  const entries = collectMarkdownEntries(dirPath, { recursive, excludedDirs })
+    .sort(compareByCreatedDesc);
+
+  if (entries.length === 0) {
+    return [];
+  }
+
+  const groups = new Map();
+  for (const entry of entries) {
+    const groupKey = entry.created ? entry.created.monthKey : '未标注日期';
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, []);
+    }
+    groups.get(groupKey).push(entry);
+  }
+
+  const hashes = '#'.repeat(Math.min(Math.max(headingLevel, 2), 6));
+  const lines = ['<div class="ink-timeline">'];
+
+  for (const [monthKey, items] of groups.entries()) {
+    lines.push('');
+    lines.push(`${hashes} ${monthKey}`);
+    lines.push('');
+    for (const item of items) {
+      const dayLabel = item.created ? item.created.dayLabel : '--.--';
+      const href = makeRelativeLink(linkBaseDir, item.filePath);
+      lines.push(`- <span class="ink-timeline-date">${dayLabel}</span> [${item.label}](${href})`);
+    }
+  }
+
+  lines.push('');
+  lines.push('</div>');
+  return lines;
 }
 
 function buildDirectoryTree(dirPath, indentLevel, linkBaseDir, options = {}) {
@@ -110,7 +287,8 @@ function buildDirectoryTree(dirPath, indentLevel, linkBaseDir, options = {}) {
   } = options;
 
   const lines = [];
-  const markdownFiles = orderMarkdownFiles(listMarkdownFiles(dirPath), pin);
+  const sortByCreated = isTimelineDir(dirPath);
+  const markdownFiles = orderMarkdownFiles(dirPath, listMarkdownFiles(dirPath), pin, sortByCreated);
   const indent = '  '.repeat(indentLevel);
 
   for (const fileName of markdownFiles) {
@@ -196,6 +374,7 @@ function parseMarkerAttributes(attrText) {
     pin: attrs.pin
       ? attrs.pin.split(',').map((item) => item.trim()).filter(Boolean)
       : [],
+    timeline: attrs.timeline === 'month' || attrs.timeline === 'true',
   };
 }
 
@@ -264,6 +443,7 @@ function updateTopicIndexContent(topicDirPath, topicIndexPath, rawContent) {
       ...parsed,
       openTag: match[1],
       targetDirPath,
+      offset: match.index,
     });
   }
 
@@ -276,11 +456,18 @@ function updateTopicIndexContent(topicDirPath, topicIndexPath, rawContent) {
     const excludedDirs = new Set(claimedDirs);
     excludedDirs.delete(marker.targetDirPath);
 
-    const lines = buildDirectoryTree(marker.targetDirPath, 0, topicDirPath, {
-      recursive: marker.recursive,
-      pin: marker.pin,
-      excludedDirs,
-    });
+    const useTimeline = marker.timeline || isTimelineDir(marker.targetDirPath);
+    const lines = useTimeline
+      ? buildMonthlyTimeline(marker.targetDirPath, topicDirPath, {
+          recursive: marker.recursive,
+          excludedDirs,
+          headingLevel: detectPrecedingHeadingLevel(rawContent.slice(0, marker.offset)) + 1,
+        })
+      : buildDirectoryTree(marker.targetDirPath, 0, topicDirPath, {
+          recursive: marker.recursive,
+          pin: marker.pin,
+          excludedDirs,
+        });
     return renderMarkerBlock(marker.openTag, lines);
   });
 
@@ -295,24 +482,33 @@ function updateTopicIndexContent(topicDirPath, topicIndexPath, rawContent) {
     if (markers.length === 0) {
       if (nonEmptySubdirs.length === 0) {
         if (directFiles.length > 0) {
-          const lines = buildDirectoryTree(subsubpageDirPath, 0, topicDirPath);
+          const lines = isTimelineDir(subsubpageDirPath)
+            ? buildMonthlyTimeline(subsubpageDirPath, topicDirPath, { headingLevel: 2 })
+            : buildDirectoryTree(subsubpageDirPath, 0, topicDirPath);
           appendedBlocks.push(renderMarkerBlock('<!-- AUTO-TOC:START -->', lines));
         }
       } else {
         if (directFiles.length > 0) {
-          const lines = buildDirectoryTree(subsubpageDirPath, 0, topicDirPath, { recursive: false });
+          const lines = isTimelineDir(subsubpageDirPath)
+            ? buildMonthlyTimeline(subsubpageDirPath, topicDirPath, { recursive: false, headingLevel: 2 })
+            : buildDirectoryTree(subsubpageDirPath, 0, topicDirPath, { recursive: false });
           appendedBlocks.push(renderMarkerBlock('<!-- AUTO-TOC:START dir="subsubpage" recursive="false" -->', lines));
         }
         for (const subDir of nonEmptySubdirs) {
           const relDir = `subsubpage/${subDir}`;
-          const lines = buildDirectoryTree(path.join(subsubpageDirPath, subDir), 0, topicDirPath);
+          const targetDir = path.join(subsubpageDirPath, subDir);
+          const lines = isTimelineDir(targetDir)
+            ? buildMonthlyTimeline(targetDir, topicDirPath, { headingLevel: 3 })
+            : buildDirectoryTree(targetDir, 0, topicDirPath);
           appendedBlocks.push(`## ${subDir}\n\n${renderMarkerBlock(`<!-- AUTO-TOC:START dir="${relDir}" -->`, lines)}`);
         }
       }
     } else {
       const hasDirectRootMarker = markers.some((marker) => marker.dir === 'subsubpage');
       if (!hasDirectRootMarker && directFiles.length > 0) {
-        const lines = buildDirectoryTree(subsubpageDirPath, 0, topicDirPath, { recursive: false });
+        const lines = isTimelineDir(subsubpageDirPath)
+          ? buildMonthlyTimeline(subsubpageDirPath, topicDirPath, { recursive: false, headingLevel: 2 })
+          : buildDirectoryTree(subsubpageDirPath, 0, topicDirPath, { recursive: false });
         appendedBlocks.push(renderMarkerBlock('<!-- AUTO-TOC:START dir="subsubpage" recursive="false" -->', lines));
       }
 
@@ -320,7 +516,10 @@ function updateTopicIndexContent(topicDirPath, topicIndexPath, rawContent) {
         const relDir = `subsubpage/${subDir}`;
         const covered = markers.some((marker) => isCoveredByMarker(marker, relDir));
         if (!covered) {
-          const lines = buildDirectoryTree(path.join(subsubpageDirPath, subDir), 0, topicDirPath);
+          const targetDir = path.join(subsubpageDirPath, subDir);
+          const lines = isTimelineDir(targetDir)
+            ? buildMonthlyTimeline(targetDir, topicDirPath, { headingLevel: 3 })
+            : buildDirectoryTree(targetDir, 0, topicDirPath);
           appendedBlocks.push(`## ${subDir}\n\n${renderMarkerBlock(`<!-- AUTO-TOC:START dir="${relDir}" -->`, lines)}`);
         }
       }
@@ -387,6 +586,8 @@ if (require.main === module) {
 
 module.exports = {
   buildSidebar,
+  buildMonthlyTimeline,
+  readCreatedDateFromMarkdown,
   updateTopicIndexContent,
   parseMarkerAttributes,
   validateMarkers,

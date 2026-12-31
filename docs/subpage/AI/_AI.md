@@ -64,16 +64,55 @@ tags:
 ## 论文
 
 <!-- AUTO-TOC:START dir="subsubpage/论文" -->
-- [360°-JEPA: Latent Prediction Is All You Need](./subsubpage/论文/360-JEPA_球面射线对齐的潜在空间预测与全景视觉表征适配.md)
-- [导出JabRef引文到Word](./subsubpage/论文/导出JabRef引文到Word.md)
-- [Attention Is All You Need：从零读懂 Transformer](./subsubpage/论文/Attention_Is_All_You_Need_Transformer基础解析.md)
-- [DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation](./subsubpage/论文/DSpark_Confidence_Scheduled_Speculative_Decoding.md)
-- [Acoustic echo cancellation with the dual-signal transformation LSTM network](./subsubpage/论文/DTLN-aec_双信号变换LSTM网络的实时回声消除.md)
-- [A Lightweight Hybrid Dual Channel Speech Enhancement System under Low-SNR Conditions](./subsubpage/论文/H-GTCRN_低信噪比下的轻量混合双通道语音增强.md)
-- [JabRef预览引用及在Word添加GB格式参考文献](./subsubpage/论文/JabRef预览引用及在Word添加GB格式参考文献.md)
-- [Better & Faster Large Language Models via Multi-token Prediction](./subsubpage/论文/Multi_Token_Prediction多token预测.md)
-- [Scaling Laws for Neural Language Models](./subsubpage/论文/Scaling_Laws神经语言模型.md)
-- [Sequence to Sequence Learning with Neural Networks](./subsubpage/论文/Seq2Seq学习与神经网络.md)
-- [Fast Inference from Transformers via Speculative Decoding](./subsubpage/论文/Speculative_Decoding推测解码.md)
-- [τ0-VLA: a Hierarchical Robot Foundation Model with World-Model-Guided Test-Time Computation](./subsubpage/论文/Tau0-VLA_世界模型引导测试时计算的分层机器人基础模型.md)
+<div class="ink-timeline">
+
+### 2026-12
+
+- <span class="ink-timeline-date">12.29</span> [360°-JEPA: Latent Prediction Is All You Need](./subsubpage/论文/360-JEPA_球面射线对齐的潜在空间预测与全景视觉表征适配.md)
+
+### 2026-11
+
+- <span class="ink-timeline-date">11.10</span> [Attention Is All You Need：从零读懂 Transformer](./subsubpage/论文/Attention_Is_All_You_Need_Transformer基础解析.md)
+
+### 2026-10
+
+- <span class="ink-timeline-date">10.10</span> [A Lightweight Hybrid Dual Channel Speech Enhancement System under Low-SNR Conditions](./subsubpage/论文/H-GTCRN_低信噪比下的轻量混合双通道语音增强.md)
+
+### 2026-09
+
+- <span class="ink-timeline-date">09.29</span> [Acoustic echo cancellation with the dual-signal transformation LSTM network](./subsubpage/论文/DTLN-aec_双信号变换LSTM网络的实时回声消除.md)
+
+### 2026-08
+
+- <span class="ink-timeline-date">08.20</span> [τ0-VLA: a Hierarchical Robot Foundation Model with World-Model-Guided Test-Time Computation](./subsubpage/论文/Tau0-VLA_世界模型引导测试时计算的分层机器人基础模型.md)
+
+### 2026-07
+
+- <span class="ink-timeline-date">07.27</span> [DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation](./subsubpage/论文/DSpark_Confidence_Scheduled_Speculative_Decoding.md)
+
+### 2024-04
+
+- <span class="ink-timeline-date">04.30</span> [Better & Faster Large Language Models via Multi-token Prediction](./subsubpage/论文/Multi_Token_Prediction多token预测.md)
+
+### 2022-11
+
+- <span class="ink-timeline-date">11.30</span> [Fast Inference from Transformers via Speculative Decoding](./subsubpage/论文/Speculative_Decoding推测解码.md)
+
+### 2022-07
+
+- <span class="ink-timeline-date">07.16</span> [JabRef预览引用及在Word添加GB格式参考文献](./subsubpage/论文/JabRef预览引用及在Word添加GB格式参考文献.md)
+
+### 2022-02
+
+- <span class="ink-timeline-date">02.27</span> [导出JabRef引文到Word](./subsubpage/论文/导出JabRef引文到Word.md)
+
+### 2020-01
+
+- <span class="ink-timeline-date">01.23</span> [Scaling Laws for Neural Language Models](./subsubpage/论文/Scaling_Laws神经语言模型.md)
+
+### 2014-12
+
+- <span class="ink-timeline-date">12.14</span> [Sequence to Sequence Learning with Neural Networks](./subsubpage/论文/Seq2Seq学习与神经网络.md)
+
+</div>
 <!-- AUTO-TOC:END -->
