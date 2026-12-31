@@ -571,21 +571,54 @@ selectPath('all');
     if (!readParentTheme()) applyTheme(null);
   });
 
-  function notifyHeight() {
+  let lastHeight = 0;
+  let lastWidth = window.innerWidth;
+  let rafId = 0;
+
+  function measureContentHeight() {
+    const card = document.querySelector('.card');
+    if (card) {
+      const cs = window.getComputedStyle(document.body);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      return Math.ceil(card.getBoundingClientRect().height + padY + 2);
+    }
+    return Math.ceil(document.body.getBoundingClientRect().height + 2);
+  }
+
+  function applyHeight() {
+    rafId = 0;
     try {
-      if (window.frameElement) {
-        const h = Math.ceil(document.documentElement.scrollHeight);
-        if (h > 100) window.frameElement.style.height = (h + 6) + 'px';
+      if (!window.frameElement) return;
+      document.documentElement.style.overflowY = 'hidden';
+      const next = measureContentHeight();
+      if (next > 100 && next !== lastHeight) {
+        lastHeight = next;
+        window.frameElement.style.height = next + 'px';
       }
     } catch (_) {}
   }
 
+  function notifyHeight() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(applyHeight);
+  }
+
   window.addEventListener('load', notifyHeight);
-  window.addEventListener('resize', notifyHeight);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== lastWidth) {
+      lastWidth = window.innerWidth;
+      notifyHeight();
+    }
+  });
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(notifyHeight).observe(document.body);
+    const target = document.querySelector('.card') || document.body;
+    new ResizeObserver(notifyHeight).observe(target);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(notifyHeight);
   }
   window.__notifyHeight = notifyHeight;
+  notifyHeight();
 })();
 </script>
 
