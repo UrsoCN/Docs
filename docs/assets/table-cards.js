@@ -1,4 +1,4 @@
-/* Docsify Table Cards / Grid toggle plugin for Inkspace (lazy card construction) */
+/* Docsify Table Cards / Grid toggle plugin for Inkspace */
 (function () {
   'use strict';
 
@@ -12,9 +12,14 @@
     );
   }
 
+  function routeKey() {
+    var hash = (window.location && window.location.hash) || '';
+    return STORAGE_KEY + ':' + (hash.split('?')[0] || '#/');
+  }
+
   function getSavedPreference() {
     try {
-      var v = sessionStorage.getItem(STORAGE_KEY);
+      var v = sessionStorage.getItem(routeKey()) || sessionStorage.getItem(STORAGE_KEY);
       if (v === 'cards' || v === 'grid') return v;
     } catch (_) {}
     return null;
@@ -22,55 +27,40 @@
 
   function savePreference(mode) {
     try {
+      sessionStorage.setItem(routeKey(), mode);
       sessionStorage.setItem(STORAGE_KEY, mode);
     } catch (_) {}
   }
 
+  function getHeaders(table) {
+    return Array.from(table.querySelectorAll('thead th')).map(function (th, i) {
+      return (th.textContent || '').trim() || ('列 ' + (i + 1));
+    });
+  }
+
   function countValidRows(table) {
-    var rows = table.querySelectorAll('tbody tr');
+    var rows = Array.from(table.querySelectorAll('tbody tr'));
     var count = 0;
-    for (var r = 0; r < rows.length; r += 1) {
-      var tr = rows[r];
-      var cells = tr.children;
-      if (!cells || !cells.length) continue;
-      var hasSpan = false;
-      for (var c = 0; c < cells.length; c += 1) {
-        if (cells[c].colSpan > 1 || cells[c].rowSpan > 1) {
-          hasSpan = true;
-          break;
-        }
-      }
-      if (!hasSpan) count += 1;
-    }
+    rows.forEach(function (tr) {
+      var cells = Array.from(tr.children);
+      if (!cells.length) return;
+      if (cells.some(function (td) { return td.colSpan > 1 || td.rowSpan > 1; })) return;
+      count += 1;
+    });
     return count;
   }
 
-  function populateCardsView(table, cardsEl) {
-    if (cardsEl.dataset.built === '1') return cardsEl.childElementCount;
+  function ensureCardsBuilt(table, cardsEl) {
+    if (cardsEl.dataset.built === '1') return;
 
-    var ths = table.querySelectorAll('thead th');
-    var headers = new Array(ths.length);
-    for (var h = 0; h < ths.length; h += 1) {
-      headers[h] = (ths[h].textContent || '').trim() || ('列 ' + (h + 1));
-    }
-
-    var rows = table.querySelectorAll('tbody tr');
+    var headers = getHeaders(table);
+    var rows = Array.from(table.querySelectorAll('tbody tr'));
     var frag = document.createDocumentFragment();
-    var builtCount = 0;
 
-    for (var r = 0; r < rows.length; r += 1) {
-      var tr = rows[r];
-      var cells = tr.children;
-      if (!cells || !cells.length) continue;
-
-      var hasSpan = false;
-      for (var c = 0; c < cells.length; c += 1) {
-        if (cells[c].colSpan > 1 || cells[c].rowSpan > 1) {
-          hasSpan = true;
-          break;
-        }
-      }
-      if (hasSpan) continue;
+    rows.forEach(function (tr) {
+      var cells = Array.from(tr.children);
+      if (!cells.length) return;
+      if (cells.some(function (td) { return td.colSpan > 1 || td.rowSpan > 1; })) return;
 
       var card = document.createElement('div');
       card.className = 'ink-table-card';
@@ -80,37 +70,32 @@
       titleEl.innerHTML = cells[0].innerHTML;
       card.appendChild(titleEl);
 
-      if (cells.length > 1) {
-        var bodyEl = document.createElement('div');
-        bodyEl.className = 'ink-table-card-body';
+      var bodyEl = document.createElement('div');
+      bodyEl.className = 'ink-table-card-body';
 
-        for (var i = 1; i < cells.length; i += 1) {
-          var rowEl = document.createElement('div');
-          rowEl.className = 'ink-table-row';
+      for (var i = 1; i < cells.length; i += 1) {
+        var rowEl = document.createElement('div');
+        rowEl.className = 'ink-table-row';
 
-          var labelEl = document.createElement('div');
-          labelEl.className = 'ink-table-label';
-          labelEl.textContent = headers[i] || ('列 ' + (i + 1));
+        var labelEl = document.createElement('div');
+        labelEl.className = 'ink-table-label';
+        labelEl.textContent = headers[i] || ('列 ' + (i + 1));
 
-          var valEl = document.createElement('div');
-          valEl.className = 'ink-table-val';
-          valEl.innerHTML = cells[i].innerHTML;
+        var valEl = document.createElement('div');
+        valEl.className = 'ink-table-val';
+        valEl.innerHTML = cells[i].innerHTML;
 
-          rowEl.appendChild(labelEl);
-          rowEl.appendChild(valEl);
-          bodyEl.appendChild(rowEl);
-        }
-
-        card.appendChild(bodyEl);
+        rowEl.appendChild(labelEl);
+        rowEl.appendChild(valEl);
+        bodyEl.appendChild(rowEl);
       }
 
+      card.appendChild(bodyEl);
       frag.appendChild(card);
-      builtCount += 1;
-    }
+    });
 
     cardsEl.appendChild(frag);
     cardsEl.dataset.built = '1';
-    return builtCount;
   }
 
   function enhanceTables() {
@@ -120,21 +105,20 @@
     var pref = getSavedPreference();
     var defaultMode = pref || (isNarrowPortrait() ? 'cards' : 'grid');
 
-    var tables = section.querySelectorAll('table');
-    for (var t = 0; t < tables.length; t += 1) {
-      var table = tables[t];
-      if (table.closest('.ink-table-wrap')) continue;
-      if (table.dataset.tableMode === 'grid-only') continue;
-      if (table.querySelector('[colspan], [rowspan]')) continue;
+    Array.from(section.querySelectorAll('table')).forEach(function (table) {
+      if (table.closest('.ink-table-wrap')) return;
+      if (table.dataset.tableMode === 'grid-only') return;
+      if (table.querySelector('[colspan], [rowspan]')) return;
 
       var colCount = table.querySelectorAll('thead th').length;
-      if (colCount < 2) continue;
+      if (colCount < 2) return;
 
       var rowCount = countValidRows(table);
-      if (!rowCount) continue;
+      if (!rowCount) return;
 
       var wrap = document.createElement('div');
       wrap.className = 'ink-table-wrap';
+      wrap.dataset.mode = defaultMode;
 
       var toolbar = document.createElement('div');
       toolbar.className = 'ink-table-toolbar';
@@ -156,31 +140,18 @@
       cardsEl.className = 'ink-table-cards';
       cardsEl.dataset.built = '0';
 
-      var gridEl = document.createElement('div');
-      gridEl.className = 'ink-table-grid';
-
-      (function (tbl, cardsContainer, wrapEl, bCards, bGrid) {
-        function setMode(mode, persist) {
-          if (mode === 'cards' && cardsContainer.dataset.built !== '1') {
-            populateCardsView(tbl, cardsContainer);
-          }
-          wrapEl.dataset.mode = mode;
-          bCards.setAttribute('aria-pressed', String(mode === 'cards'));
-          bGrid.setAttribute('aria-pressed', String(mode === 'grid'));
-          if (persist) savePreference(mode);
+      function setMode(mode, persist) {
+        if (mode === 'cards') {
+          ensureCardsBuilt(table, cardsEl);
         }
+        wrap.dataset.mode = mode;
+        btnCards.setAttribute('aria-pressed', String(mode === 'cards'));
+        btnGrid.setAttribute('aria-pressed', String(mode === 'grid'));
+        if (persist) savePreference(mode);
+      }
 
-        bCards.addEventListener('click', function () { setMode('cards', true); });
-        bGrid.addEventListener('click', function () { setMode('grid', true); });
-
-        table.parentNode.insertBefore(wrapEl, tbl);
-        gridEl.appendChild(tbl);
-        wrapEl.appendChild(toolbar);
-        wrapEl.appendChild(cardsContainer);
-        wrapEl.appendChild(gridEl);
-
-        setMode(defaultMode, false);
-      })(table, cardsEl, wrap, btnCards, btnGrid);
+      btnCards.addEventListener('click', function () { setMode('cards', true); });
+      btnGrid.addEventListener('click', function () { setMode('grid', true); });
 
       var meta = document.createElement('span');
       meta.className = 'ink-table-meta';
@@ -190,7 +161,18 @@
       seg.appendChild(btnGrid);
       toolbar.appendChild(seg);
       toolbar.appendChild(meta);
-    }
+
+      var gridEl = document.createElement('div');
+      gridEl.className = 'ink-table-grid';
+
+      table.parentNode.insertBefore(wrap, table);
+      gridEl.appendChild(table);
+      wrap.appendChild(toolbar);
+      wrap.appendChild(cardsEl);
+      wrap.appendChild(gridEl);
+
+      setMode(defaultMode, false);
+    });
   }
 
   window.$docsify = window.$docsify || {};
