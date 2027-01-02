@@ -482,3 +482,39 @@ html:not([data-theme="dark"]) .ink-table-seg button[aria-pressed="true"] {
 .ink-table-wrap[data-mode="cards"] .ink-table-cards {
   display: grid;
 }
+
+/* Compact read-only note metadata (1-2 lines, no extra padding box) */
+.ink-note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted, rgba(128, 128, 128, 0.85));
+}
+
+.ink-meta-item {
+  white-space: nowrap;
+}
+
+.ink-meta-sep {
+  opacity: 0.55;
+}
+
+.ink-meta-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.ink-meta-tag {
+  font-size: 11.5px;
+  line-height: 1.35;
+  opacity: 0.82;
+}
