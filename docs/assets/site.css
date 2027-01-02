@@ -342,6 +342,7 @@ body .medium-zoom-overlay { background: var(--ink-paper) !important; }
   .markdown-section .ink-timeline ul + :is(h2, h3) { margin-top: 1.5rem; padding-top: 1.5rem; }
   .markdown-section .ink-timeline li { gap: 0.85rem; padding: 0.32rem 0; }
   .markdown-section .ink-timeline-date { min-width: 2.95em; font-size: 0.82rem; }
+  .markdown-section .ink-note-meta { margin-bottom: 22px; padding-bottom: 14px; font-size: 11.5px; }
   .cover-main { grid-template-columns: 1fr; width: calc(100% - 56px); padding: 24px 0; margin: 40px auto; }
   .cover-main::before { font-size: 9px; letter-spacing: 0.1em; }
   .cover h1 { font-size: 86px; margin: 24px 0; }
@@ -483,38 +484,49 @@ html:not([data-theme="dark"]) .ink-table-seg button[aria-pressed="true"] {
   display: grid;
 }
 
-/* Compact read-only note metadata (1-2 lines, no extra padding box) */
-.ink-note-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 4px 0 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted, rgba(128, 128, 128, 0.85));
+/* Compact read-only note metadata (1-2 lines, integrated under the article header) */
+.markdown-section > h1:first-of-type:has(+ .ink-note-meta) {
+  margin-bottom: 12px;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
-.ink-meta-item {
+.markdown-section .ink-note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 28px;
+  padding: 0 0 18px;
+  border: 0;
+  border-bottom: 1px solid var(--ink-line);
+  background: none;
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.markdown-section .ink-meta-item {
   white-space: nowrap;
 }
 
-.ink-meta-sep {
-  opacity: 0.55;
+.markdown-section .ink-meta-sep {
+  opacity: 0.45;
+  user-select: none;
 }
 
-.ink-meta-tags {
+.markdown-section .ink-meta-tags {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
+  align-items: baseline;
+  gap: 3px 8px;
 }
 
-.ink-meta-tag {
+.markdown-section .ink-meta-tag {
   font-size: 11.5px;
-  line-height: 1.35;
-  opacity: 0.82;
+  line-height: 1.4;
+  color: var(--ink-accent);
+  opacity: 0.85;
 }
