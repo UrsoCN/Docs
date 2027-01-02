@@ -177,10 +177,12 @@
     }
 
     if (meta.tags && meta.tags.length) {
-      var tagSpans = meta.tags.map(function (t) {
-        return '<span class="ink-meta-tag">#' + escapeHtml(t) + '</span>';
+      var tagLinks = meta.tags.map(function (t) {
+        var href = '#/tags?tag=' + encodeURIComponent(t);
+        var safeTag = escapeHtml(t);
+        return '<a class="ink-meta-tag" href="' + escapeHtml(href) + '" title="筛选 #' + safeTag + '">#' + safeTag + '</a>';
       }).join('');
-      parts.push('<span class="ink-meta-tags">' + tagSpans + '</span>');
+      parts.push('<span class="ink-meta-tags">' + tagLinks + '</span>');
     }
 
     if (!parts.length) return '';

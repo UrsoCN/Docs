@@ -1,4 +1,5 @@
-// Generate docs/_sidebar.md and update AUTO-TOC blocks inside docs/subpage/<Topic>/_<Topic>.md.
+// Generate docs/_sidebar.md, update AUTO-TOC blocks inside docs/subpage/<Topic>/_<Topic>.md,
+// and build docs/assets/tags-index.json for client-side tag filtering.
 // Usage: node scripts/generate-sidebar.js [--check]
 const fs = require('fs');
 const path = require('path');
@@ -7,6 +8,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const docsRoot = path.join(repoRoot, 'docs');
 const subpageRoot = path.join(docsRoot, 'subpage');
 const sidebarPath = path.join(docsRoot, '_sidebar.md');
+const tagsIndexPath = path.join(docsRoot, 'assets', 'tags-index.json');
 
 const markdownExtensions = new Set(['.md']);
 const ignoredDirs = new Set(['images']);
@@ -57,20 +59,12 @@ function readTitleFromMarkdown(filePath, fallback) {
   return fallback;
 }
 
-function readCreatedDateFromMarkdown(filePath) {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!fmMatch) {
+function parseFrontmatterDate(rawValue) {
+  if (!rawValue) {
     return null;
   }
-
-  const createdMatch = fmMatch[1].match(/^\s*created\s*:\s*(.+?)\s*$/m);
-  if (!createdMatch) {
-    return null;
-  }
-
-  const rawValue = createdMatch[1].trim().replace(/^(['"])(.*)\1$/, '$2').trim();
-  const dateMatch = rawValue.match(
+  const cleaned = rawValue.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  const dateMatch = cleaned.match(
     /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?/
   );
   if (!dateMatch) {
@@ -93,6 +87,173 @@ function readCreatedDateFromMarkdown(filePath) {
     dateKey: `${year}-${month}-${day}`,
     timeKey: dateMatch[4] ? `${hour}:${minute}:${second}` : '',
   };
+}
+
+function readCreatedDateFromMarkdown(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!fmMatch) {
+    return null;
+  }
+
+  const createdMatch = fmMatch[1].match(/^\s*created\s*:\s*(.+?)\s*$/m);
+  if (!createdMatch) {
+    return null;
+  }
+
+  return parseFrontmatterDate(createdMatch[1]);
+}
+
+function readFrontmatterTagsAndDates(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const fmMatch = raw.match(/^\ufeff?---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)(?:\r?\n|$)/);
+  if (!fmMatch) {
+    return null;
+  }
+
+  const lines = fmMatch[1].split(/\r?\n/);
+  let createdRaw = '';
+  let modifiedRaw = '';
+  const tags = [];
+  let inTagsList = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue;
+    }
+
+    const listMatch = line.match(/^\s*-\s+(.+?)\s*$/);
+    if (listMatch && inTagsList) {
+      const tag = listMatch[1].replace(/^(['"])(.*)\1$/, '$2').replace(/^#+/, '').trim();
+      if (tag && !tags.includes(tag)) {
+        tags.push(tag);
+      }
+      continue;
+    }
+
+    const kvMatch = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+    if (!kvMatch) {
+      inTagsList = false;
+      continue;
+    }
+
+    const key = kvMatch[1].toLowerCase();
+    const val = kvMatch[2].trim();
+    inTagsList = false;
+
+    if ((key === 'created' || key === 'date' || key === 'created_at') && !createdRaw && val) {
+      createdRaw = val;
+    } else if ((key === 'modified' || key === 'updated' || key === 'lastmod') && !modifiedRaw && val) {
+      modifiedRaw = val;
+    } else if (key === 'tags' || key === 'tag') {
+      if (!val) {
+        inTagsList = true;
+      } else {
+        const rawItems = val.startsWith('[') && val.endsWith(']')
+          ? val.slice(1, -1).split(',')
+          : val.split(/[,\s]+/);
+        for (const item of rawItems) {
+          const tag = item.trim().replace(/^(['"])(.*)\1$/, '$2').replace(/^#+/, '').trim();
+          if (tag && !tags.includes(tag)) {
+            tags.push(tag);
+          }
+        }
+      }
+    }
+  }
+
+  const created = parseFrontmatterDate(createdRaw);
+  const modified = parseFrontmatterDate(modifiedRaw);
+  return {
+    created: created ? created.dateKey : '',
+    modified: modified ? modified.dateKey : '',
+    tags,
+  };
+}
+
+function collectAllDocMarkdownFiles(dirPath, out = []) {
+  if (!fs.existsSync(dirPath)) {
+    return out;
+  }
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ignoredDirs.has(entry.name) || entry.name === 'vendor') {
+      continue;
+    }
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      collectAllDocMarkdownFiles(fullPath, out);
+    } else if (entry.isFile() && markdownExtensions.has(path.extname(entry.name))) {
+      const rel = toPosix(path.relative(docsRoot, fullPath));
+      if (rel === '_sidebar.md' || rel === '_coverpage.md' || rel === 'tags.md') {
+        continue;
+      }
+      out.push(fullPath);
+    }
+  }
+  return out;
+}
+
+function buildTopicLabelMap() {
+  const map = new Map();
+  for (const topicDirName of listDirectories(subpageRoot)) {
+    const topicIndexPath = path.join(subpageRoot, topicDirName, `_${topicDirName}.md`);
+    if (fs.existsSync(topicIndexPath)) {
+      map.set(topicDirName, readTitleFromMarkdown(topicIndexPath, topicDirName));
+    } else {
+      map.set(topicDirName, topicDirName);
+    }
+  }
+  return map;
+}
+
+function buildTagsIndex() {
+  const topicLabels = buildTopicLabelMap();
+  const files = collectAllDocMarkdownFiles(docsRoot);
+  const notes = [];
+
+  for (const filePath of files) {
+    const meta = readFrontmatterTagsAndDates(filePath);
+    if (!meta || meta.tags.length === 0) {
+      continue;
+    }
+
+    const relPath = toPosix(path.relative(docsRoot, filePath));
+    const fallbackTitle = path.basename(filePath, '.md').replace(/^_/, '');
+    const title = readTitleFromMarkdown(filePath, fallbackTitle);
+
+    let topic = '其他';
+    const subpageMatch = relPath.match(/^subpage\/([^/]+)\//);
+    if (subpageMatch) {
+      topic = topicLabels.get(subpageMatch[1]) || subpageMatch[1];
+    }
+
+    const note = {
+      path: relPath,
+      title,
+      topic,
+      tags: meta.tags,
+    };
+    if (meta.created) note.created = meta.created;
+    if (meta.modified) note.modified = meta.modified;
+    notes.push(note);
+  }
+
+  notes.sort((left, right) => {
+    const leftDate = left.modified || left.created || '';
+    const rightDate = right.modified || right.created || '';
+    if (leftDate !== rightDate) {
+      return rightDate.localeCompare(leftDate);
+    }
+    const leftCreated = left.created || '';
+    const rightCreated = right.created || '';
+    if (leftCreated !== rightCreated) {
+      return rightCreated.localeCompare(leftCreated);
+    }
+    return naturalCompare(left.path, right.path);
+  });
+
+  return `${JSON.stringify({ notes }, null, 2)}\n`;
 }
 
 function compareByCreatedDesc(left, right) {
@@ -557,6 +718,12 @@ function main() {
     }
   }
 
+  const nextTagsIndex = buildTagsIndex();
+  const prevTagsIndex = fs.existsSync(tagsIndexPath) ? fs.readFileSync(tagsIndexPath, 'utf8') : null;
+  if (prevTagsIndex !== nextTagsIndex) {
+    changes.push({ filePath: tagsIndexPath, content: nextTagsIndex });
+  }
+
   if (checkOnly) {
     if (changes.length === 0) {
       console.log('All navigation files are up to date.');
@@ -586,6 +753,7 @@ if (require.main === module) {
 
 module.exports = {
   buildSidebar,
+  buildTagsIndex,
   buildMonthlyTimeline,
   readCreatedDateFromMarkdown,
   updateTopicIndexContent,
